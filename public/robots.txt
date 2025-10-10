@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /api/
+Disallow: /dashboard/
+Disallow: /auth/
+Disallow: /vendor-portal/
+Disallow: /onboarding/
+Allow: /
+
+Sitemap: https://example.com/sitemap.xml
