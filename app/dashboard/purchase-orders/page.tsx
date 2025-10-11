@@ -2,6 +2,7 @@
 
 import type React from "react"
 
+
 /**
  * Purchase Order Management Page
  *
@@ -43,6 +44,12 @@ import {
 } from "@/lib/purchase-orders"
 import { getVendors } from "@/lib/vendors"
 import { Plus, Search, Filter, FileText, CheckCircle, XCircle, Package } from "lucide-react"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function PurchaseOrdersPage() {
   const tenantId = "tenant-1" // Would come from auth context
@@ -227,7 +234,7 @@ export default function PurchaseOrdersPage() {
 
         {/* Statistics */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-card border border-border rounded-lg p-6">
+          <div className="bg-card border border-border-2 rounded-lg p-6">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-medium text-foreground/70">Total POs</p>
               <FileText className="w-5 h-5 text-blue-600" />
@@ -236,7 +243,7 @@ export default function PurchaseOrdersPage() {
             <p className="text-xs text-foreground/60 mt-2">Total Value: ${stats.totalValue.toLocaleString()}</p>
           </div>
 
-          <div className="bg-card border border-border rounded-lg p-6">
+          <div className="bg-card border border-border-2 rounded-lg p-6">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-medium text-foreground/70">Pending Approval</p>
               <CheckCircle className="w-5 h-5 text-yellow-600" />
@@ -245,7 +252,7 @@ export default function PurchaseOrdersPage() {
             <p className="text-xs text-foreground/60 mt-2">Requires action</p>
           </div>
 
-          <div className="bg-card border border-border rounded-lg p-6">
+          <div className="bg-card border border-border-2 rounded-lg p-6">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-medium text-foreground/70">Active POs</p>
               <Package className="w-5 h-5 text-green-600" />
@@ -254,7 +261,7 @@ export default function PurchaseOrdersPage() {
             <p className="text-xs text-foreground/60 mt-2">Value: ${stats.pendingValue.toLocaleString()}</p>
           </div>
 
-          <div className="bg-card border border-border rounded-lg p-6">
+          <div className="bg-card border border-border-2 rounded-lg p-6">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-medium text-foreground/70">Completed</p>
               <XCircle className="w-5 h-5 text-purple-600" />
@@ -298,7 +305,7 @@ export default function PurchaseOrdersPage() {
         {showCreateModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-card rounded-lg shadow-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6 border-b border-border">
+              <div className="p-6 border-b border-border-2">
                 <h2 className="text-xl font-semibold text-foreground">Create Purchase Order</h2>
               </div>
               <form onSubmit={handleCreatePO} className="p-6 space-y-6">
@@ -324,7 +331,7 @@ export default function PurchaseOrdersPage() {
                   </div>
                 </div>
 
-                <div className="border-t border-border pt-4">
+                <div className="border-t border-border-2 pt-4">
                   <h3 className="font-semibold text-foreground mb-4">Line Items</h3>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="col-span-2">
@@ -350,7 +357,7 @@ export default function PurchaseOrdersPage() {
                   </div>
                 </div>
 
-                <div className="border-t border-border pt-4">
+                <div className="border-t border-border-2 pt-4">
                   <h3 className="font-semibold text-foreground mb-4">Shipping Address</h3>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="col-span-2">
@@ -381,12 +388,12 @@ export default function PurchaseOrdersPage() {
                   <textarea
                     id="notes"
                     name="notes"
-                    className="w-full px-3 py-2 border border-input rounded-md bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-md bg-background text-foreground"
                     rows={3}
                   />
                 </div>
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-border">
+                <div className="flex justify-end gap-3 pt-4 border-t border-border-2">
                   <Button type="button" variant="outline" onClick={() => setShowCreateModal(false)}>
                     Cancel
                   </Button>
@@ -401,7 +408,7 @@ export default function PurchaseOrdersPage() {
         {showDetailsModal && selectedPO && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-card rounded-lg shadow-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6 border-b border-border flex items-center justify-between">
+              <div className="p-6 border-b border-border-2 flex items-center justify-between">
                 <div>
                   <h2 className="text-xl font-semibold text-foreground">{selectedPO.poNumber}</h2>
                   <p className="text-sm text-foreground/70">{selectedPO.vendorName}</p>
@@ -448,7 +455,7 @@ export default function PurchaseOrdersPage() {
                         <span className="text-foreground/60">Shipping:</span>
                         <span className="font-medium text-foreground">${selectedPO.shippingCost.toLocaleString()}</span>
                       </div>
-                      <div className="flex justify-between pt-2 border-t border-border">
+                      <div className="flex justify-between pt-2 border-t border-border-2">
                         <span className="font-semibold text-foreground">Total:</span>
                         <span className="font-bold text-foreground">${selectedPO.total.toLocaleString()}</span>
                       </div>
@@ -458,7 +465,7 @@ export default function PurchaseOrdersPage() {
 
                 <div>
                   <h3 className="text-sm font-medium text-foreground/70 mb-3">Line Items</h3>
-                  <div className="border border-border rounded-lg overflow-hidden">
+                  <div className="border border-border-2 rounded-lg overflow-hidden">
                     <table className="w-full">
                       <thead className="bg-muted">
                         <tr>
@@ -470,7 +477,7 @@ export default function PurchaseOrdersPage() {
                       </thead>
                       <tbody>
                         {selectedPO.lineItems.map((item) => (
-                          <tr key={item.id} className="border-t border-border">
+                          <tr key={item.id} className="border-t border-border-2">
                             <td className="px-4 py-2 text-sm text-foreground">{item.description}</td>
                             <td className="px-4 py-2 text-sm text-right text-foreground">{item.quantity}</td>
                             <td className="px-4 py-2 text-sm text-right text-foreground">

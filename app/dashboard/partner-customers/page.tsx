@@ -13,6 +13,13 @@ import { b2b2bService, type PartnerCustomer } from "@/lib/b2b2b-service"
 import { showToast } from "@/lib/toast"
 import Link from "next/link"
 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
+
 export default function PartnerCustomersPage() {
   const [customers, setCustomers] = useState<PartnerCustomer[]>(() => {
     // TODO: Get current partner ID from auth context

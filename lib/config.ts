@@ -3,10 +3,12 @@
 export interface FieldConfig {
   id: string
   label: string
-  type: "text" | "number" | "email" | "date" | "select" | "textarea"
+  type: "text" | "number" | "email" | "date" | "select" | "textarea" | "url" | "tel"
   required: boolean
   options?: string[]
   visible: boolean
+  editable?: boolean
+  placeholder?: string
 }
 
 export interface ModuleConfig {
@@ -198,12 +200,16 @@ export const defaultConfig: AppConfig = {
       icon: "users",
       enabled: true,
       fields: [
-        { id: "name", label: "Name", type: "text", required: true, visible: true },
+        { id: "firstName", label: "First Name", type: "text", required: true, visible: true },
+        { id: "lastName", label: "Last Name", type: "text", required: true, visible: true },
         { id: "email", label: "Email", type: "email", required: true, visible: true },
         { id: "phone", label: "Phone", type: "text", required: false, visible: true },
         { id: "company", label: "Company", type: "text", required: false, visible: true },
+        { id: "position", label: "Position", type: "text", required: false, visible: true },
+        { id: "address", label: "Address", type: "text", required: false, visible: true },
         { id: "city", label: "City", type: "text", required: false, visible: true },
         { id: "country", label: "Country", type: "text", required: false, visible: true },
+        { id: "notes", label: "Notes", type: "textarea", required: false, visible: true },
       ],
     },
     {

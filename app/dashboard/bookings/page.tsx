@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 
+
 import { getCurrentUser } from "@/lib/auth"
 import {
   getBookings,
@@ -22,6 +23,12 @@ import { canUserPerform } from "@/lib/rbac"
 import { DataTable } from "@/components/ui/data-table"
 import { showToast } from "@/lib/toast"
 import { sanitizeInput } from "@/lib/sanitize"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function BookingsPage() {
   const [user, setUser] = useState(getCurrentUser())
@@ -271,26 +278,26 @@ export default function BookingsPage() {
 
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <div className="bg-card rounded-lg border border-border p-4">
+          <div className="bg-card rounded-lg border border-border-2 p-4">
             <div className="text-sm text-muted-foreground">Total Bookings</div>
             <div className="text-2xl font-bold text-foreground">{stats.total}</div>
           </div>
-          <div className="bg-card rounded-lg border border-border p-4">
+          <div className="bg-card rounded-lg border border-border-2 p-4">
             <div className="text-sm text-muted-foreground">Pending</div>
             <div className="text-2xl font-bold text-orange-600">{stats.pending}</div>
           </div>
-          <div className="bg-card rounded-lg border border-border p-4">
+          <div className="bg-card rounded-lg border border-border-2 p-4">
             <div className="text-sm text-muted-foreground">Confirmed</div>
             <div className="text-2xl font-bold text-green-600">{stats.confirmed}</div>
           </div>
-          <div className="bg-card rounded-lg border border-border p-4">
+          <div className="bg-card rounded-lg border border-border-2 p-4">
             <div className="text-sm text-muted-foreground">Revenue</div>
             <div className="text-2xl font-bold text-foreground">${stats.revenue.toLocaleString()}</div>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-4 mb-6 border-b border-border">
+        <div className="flex gap-4 mb-6 border-b border-border-2">
           <button
             onClick={() => setActiveTab("bookings")}
             className={`px-4 py-2 font-medium ${
@@ -354,7 +361,7 @@ export default function BookingsPage() {
               {canManage && (
                 <button
                   onClick={handleCreatePackage}
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   Create Package
                 </button>
@@ -363,12 +370,12 @@ export default function BookingsPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {packages.length === 0 ? (
-                <div className="col-span-full bg-card rounded-lg border border-border p-8 text-center text-muted-foreground">
+                <div className="col-span-full bg-card rounded-lg border border-border-2 p-8 text-center text-muted-foreground">
                   No packages created yet
                 </div>
               ) : (
                 packages.map((pkg) => (
-                  <div key={pkg.id} className="bg-card rounded-lg border border-border overflow-hidden">
+                  <div key={pkg.id} className="bg-card rounded-lg border border-border-2 overflow-hidden">
                     <div className="h-48 bg-muted flex items-center justify-center text-4xl">
                       {pkg.type === "tour" ? "🗺️" : pkg.type === "accommodation" ? "🏨" : "🚗"}
                     </div>
@@ -400,13 +407,13 @@ export default function BookingsPage() {
                               setEditingPackage(pkg)
                               setShowPackageModal(true)
                             }}
-                            className="flex-1 px-3 py-2 text-sm border border-border text-foreground rounded-lg hover:bg-muted"
+                            className="flex-1 px-3 py-2 text-sm border border-border-2 text-foreground rounded-lg hover:bg-muted"
                           >
                             Edit
                           </button>
                           <button
                             onClick={() => handleDeletePackage(pkg.id)}
-                            className="flex-1 px-3 py-2 text-sm border border-red-300 dark:border-red-600 text-red-700 dark:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20"
+                            className="flex-1 px-3 py-2 text-sm border border-red-300 dark:border-2-red-600 text-red-700 dark:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20"
                           >
                             Delete
                           </button>
@@ -421,7 +428,7 @@ export default function BookingsPage() {
         )}
 
         {activeTab === "calendar" && (
-          <div className="bg-card rounded-lg border border-border p-8">
+          <div className="bg-card rounded-lg border border-border-2 p-8">
             <h2 className="text-xl font-bold text-foreground mb-4">Booking Calendar</h2>
             <div className="text-center text-foreground/70">
               <div className="text-6xl mb-4">📅</div>
@@ -434,8 +441,8 @@ export default function BookingsPage() {
         {/* Booking Modal */}
         {showBookingModal && editingBooking && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-card rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border">
-              <div className="p-6 border-b border-border">
+            <div className="bg-card rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border-2">
+              <div className="p-6 border-b border-border-2">
                 <h2 className="text-2xl font-bold text-foreground">
                   {editingBooking.id && bookings.find((b) => b.id === editingBooking.id)
                     ? "Edit Booking"
@@ -455,7 +462,7 @@ export default function BookingsPage() {
                         packageName: pkg?.name || "",
                       })
                     }}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="">Select Package</option>
                     {packages.map((pkg) => (
@@ -479,7 +486,7 @@ export default function BookingsPage() {
                         customerPhone: contact?.phone || "",
                       })
                     }}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="">Select Customer</option>
                     {contacts.map((contact) => (
@@ -496,7 +503,7 @@ export default function BookingsPage() {
                       type="date"
                       value={editingBooking.startDate}
                       onChange={(e) => setEditingBooking({ ...editingBooking, startDate: e.target.value })}
-                      className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                      className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     />
                   </div>
                   <div>
@@ -505,7 +512,7 @@ export default function BookingsPage() {
                       type="date"
                       value={editingBooking.endDate}
                       onChange={(e) => setEditingBooking({ ...editingBooking, endDate: e.target.value })}
-                      className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                      className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     />
                   </div>
                 </div>
@@ -518,7 +525,7 @@ export default function BookingsPage() {
                       setEditingBooking({ ...editingBooking, participants: Number.parseInt(e.target.value) })
                     }
                     min="1"
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
                 <div>
@@ -526,7 +533,7 @@ export default function BookingsPage() {
                   <select
                     value={editingBooking.status}
                     onChange={(e) => setEditingBooking({ ...editingBooking, status: e.target.value as BookingStatus })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="pending">Pending</option>
                     <option value="confirmed">Confirmed</option>
@@ -541,23 +548,23 @@ export default function BookingsPage() {
                     value={editingBooking.notes}
                     onChange={(e) => setEditingBooking({ ...editingBooking, notes: e.target.value })}
                     rows={3}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
               </div>
-              <div className="p-6 border-t border-border flex justify-end gap-2">
+              <div className="p-6 border-t border-border-2 flex justify-end gap-2">
                 <button
                   onClick={() => {
                     setShowBookingModal(false)
                     setEditingBooking(null)
                   }}
-                  className="px-4 py-2 border border-input text-foreground rounded-lg hover:bg-muted"
+                  className="px-4 py-2 border border-2-input text-foreground rounded-lg hover:bg-muted"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSaveBooking}
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   Save Booking
                 </button>
@@ -569,8 +576,8 @@ export default function BookingsPage() {
         {/* Package Modal */}
         {showPackageModal && editingPackage && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-card rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border">
-              <div className="p-6 border-b border-border">
+            <div className="bg-card rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border-2">
+              <div className="p-6 border-b border-border-2">
                 <h2 className="text-2xl font-bold text-foreground">
                   {editingPackage.id && packages.find((p) => p.id === editingPackage.id)
                     ? "Edit Package"
@@ -583,14 +590,14 @@ export default function BookingsPage() {
                   placeholder="Package Name"
                   value={editingPackage.name}
                   onChange={(e) => setEditingPackage({ ...editingPackage, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
                 <textarea
                   placeholder="Description"
                   value={editingPackage.description}
                   onChange={(e) => setEditingPackage({ ...editingPackage, description: e.target.value })}
                   rows={3}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -598,7 +605,7 @@ export default function BookingsPage() {
                     <select
                       value={editingPackage.type}
                       onChange={(e) => setEditingPackage({ ...editingPackage, type: e.target.value as BookingType })}
-                      className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                      className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     >
                       <option value="tour">Tour</option>
                       <option value="accommodation">Accommodation</option>
@@ -615,7 +622,7 @@ export default function BookingsPage() {
                       onChange={(e) =>
                         setEditingPackage({ ...editingPackage, price: Number.parseFloat(e.target.value) })
                       }
-                      className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                      className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     />
                   </div>
                 </div>
@@ -628,7 +635,7 @@ export default function BookingsPage() {
                       onChange={(e) =>
                         setEditingPackage({ ...editingPackage, duration: Number.parseInt(e.target.value) })
                       }
-                      className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                      className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     />
                   </div>
                   <div>
@@ -639,7 +646,7 @@ export default function BookingsPage() {
                       onChange={(e) =>
                         setEditingPackage({ ...editingPackage, capacity: Number.parseInt(e.target.value) })
                       }
-                      className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                      className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     />
                   </div>
                 </div>
@@ -656,19 +663,19 @@ export default function BookingsPage() {
                   </label>
                 </div>
               </div>
-              <div className="p-6 border-t border-border flex justify-end gap-2">
+              <div className="p-6 border-t border-border-2 flex justify-end gap-2">
                 <button
                   onClick={() => {
                     setShowPackageModal(false)
                     setEditingPackage(null)
                   }}
-                  className="px-4 py-2 border border-input text-foreground rounded-lg hover:bg-muted"
+                  className="px-4 py-2 border border-2-input text-foreground rounded-lg hover:bg-muted"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSavePackage}
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   Save Package
                 </button>

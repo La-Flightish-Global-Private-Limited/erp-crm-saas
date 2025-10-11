@@ -123,6 +123,66 @@
     @apply bg-background text-foreground;
   }
 
+  /* Fix borders visibility in both themes - Use thicker borders for better visibility */
+  .border {
+    @apply border-2 border-border;
+  }
+
+  /* Ensure proper contrast for cards and containers */
+  .bg-card {
+    @apply border-2 border-border;
+  }
+
+  /* Fix all border utilities */
+  .border-t { @apply border-t-2 border-border; }
+  .border-b { @apply border-b-2 border-border; }
+  .border-l { @apply border-l-2 border-border; }
+  .border-r { @apply border-r-2 border-border; }
+
+  /* Fix hover states for better visibility in all themes */
+  .hover\:bg-accent:hover {
+    @apply bg-accent text-accent-foreground transition-colors duration-200;
+  }
+
+  /* Improve button hover states with clear visual feedback */
+  button:hover:not(:disabled) {
+    @apply brightness-95 transition-all duration-200;
+  }
+
+  /* Card hover states */
+  .hover\:shadow-lg:hover {
+    @apply shadow-lg border-primary/50 transition-all duration-200;
+  }
+
+  /* Link hover states */
+  a:not(.no-hover):hover {
+    @apply brightness-90 transition-all duration-200;
+  }
+
+  /* Add cursor pointer for ALL interactive elements */
+  button:not(:disabled),
+  a:not([disabled]),
+  [role="button"]:not([disabled]),
+  [onclick]:not([disabled]),
+  .cursor-pointer,
+  [class*="hover:"]:not([disabled]) {
+    @apply cursor-pointer;
+  }
+
+  /* Disabled state cursor with clear visual feedback */
+  button:disabled,
+  [disabled],
+  [aria-disabled="true"] {
+    @apply cursor-not-allowed opacity-50 grayscale;
+  }
+
+  /* Interactive elements should show pointer on hover */
+  tr[onclick]:hover,
+  div[onclick]:hover,
+  [class*="cursor-pointer"]:hover {
+    @apply cursor-pointer;
+  }
+
   /* Improved text contrast for better readability */
   h1,
   h2,
@@ -144,21 +204,37 @@
     @apply font-medium;
   }
 
-  /* Improve input contrast */
+  /* Improve input contrast and borders */
   input,
   textarea,
   select {
-    @apply text-foreground bg-background;
+    @apply text-foreground bg-background border-border;
+  }
+
+  /* Fix input focus states with better visibility */
+  input:focus,
+  textarea:focus,
+  select:focus {
+    @apply outline-none ring-2 ring-primary border-primary transition-all duration-200;
+  }
+
+  /* Input hover states */
+  input:hover:not(:disabled),
+  textarea:hover:not(:disabled),
+  select:hover:not(:disabled) {
+    @apply border-primary/50 transition-colors duration-200;
   }
 
   /* Mobile-first responsive improvements */
   @media (max-width: 768px) {
-    /* Touch-friendly tap targets */
+    /* Touch-friendly tap targets - WCAG 2.1 Level AAA (44x44px minimum) */
     button,
     a,
     input[type="checkbox"],
-    input[type="radio"] {
-      @apply min-h-[44px] min-w-[44px];
+    input[type="radio"],
+    [role="button"],
+    [onclick] {
+      @apply min-h-[44px] min-w-[44px] p-2;
     }
 
     /* Larger text for mobile readability */
@@ -187,5 +263,68 @@
     table {
       @apply block overflow-x-auto;
     }
+  }
+
+  /* Fix table row hover states with clear highlighting */
+  tbody tr:hover {
+    @apply bg-accent/50 cursor-pointer transition-all duration-200;
+  }
+
+  /* Table cell borders */
+  td, th {
+    @apply border-border;
+  }
+
+  /* Ensure links are visible and have hover states */
+  a {
+    @apply transition-colors duration-200;
+  }
+
+  a:hover {
+    @apply opacity-80;
+  }
+
+  /* Fix modal/dialog backdrop with smooth animation */
+  .modal-backdrop,
+  [role="dialog"] {
+    @apply animate-in fade-in duration-200;
+  }
+
+  /* Smooth animations for all interactive elements */
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="button"] {
+    @apply transition-all duration-200;
+  }
+
+  /* Card animations */
+  .bg-card {
+    @apply transition-all duration-200;
+  }
+
+  /* Improve scrollbar styling for both themes */
+  ::-webkit-scrollbar {
+    @apply w-3 h-3;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-muted/50;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/40 rounded-full border-2 border-transparent bg-clip-padding;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/60;
+  }
+
+  /* Firefox scrollbar */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(var(--muted-foreground) / 0.4) oklch(var(--muted) / 0.5);
   }
 }

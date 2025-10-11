@@ -2,6 +2,7 @@
 
 import type React from "react"
 
+
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getCurrentUser, type User } from "@/lib/auth"
@@ -16,6 +17,12 @@ import {
   type ModuleConfig,
 } from "@/lib/csv-config"
 import { sanitizeInput } from "@/lib/sanitize"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function ModulesPage() {
   const router = useRouter()
@@ -114,7 +121,7 @@ export default function ModulesPage() {
         <div className="flex gap-3">
           <button
             onClick={handleDownloadTemplate}
-            className="flex items-center gap-2 px-5 py-2.5 border border-input rounded-lg text-foreground hover:bg-accent font-semibold transition-all shadow-sm hover:shadow-md"
+            className="flex items-center gap-2 px-5 py-2.5 border border-2-input rounded-lg text-foreground hover:bg-accent font-semibold transition-all shadow-sm hover:shadow-md"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -143,7 +150,7 @@ export default function ModulesPage() {
         </div>
       </div>
 
-      <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+      <div className="bg-card rounded-xl border border-border-2 shadow-sm overflow-hidden">
         {modules.length === 0 ? (
           <div className="p-16 text-center">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
@@ -176,7 +183,7 @@ export default function ModulesPage() {
             )}
           </div>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="divide-y divide-border-2">
             {modules.map((module) => (
               <div key={module.id} className="p-6 hover:bg-accent/50 transition-colors">
                 <div className="flex items-start justify-between">
@@ -267,7 +274,7 @@ export default function ModulesPage() {
 
       {modalVisible && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-card rounded-xl p-8 w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border shadow-2xl">
+          <div className="bg-card rounded-xl p-8 w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border-2 shadow-2xl">
             <div className="flex items-center gap-3 mb-6">
               <div className="p-2 bg-primary/10 rounded-lg">
                 <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -299,7 +306,7 @@ export default function ModulesPage() {
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g., customer_contacts"
                   required
-                  className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all"
                 />
                 <p className="text-sm text-foreground/60 mt-1">Used internally for identification</p>
               </div>
@@ -314,7 +321,7 @@ export default function ModulesPage() {
                   onChange={(e) => setFormData({ ...formData, label: e.target.value })}
                   placeholder="e.g., Customer Contacts"
                   required
-                  className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all"
                 />
                 <p className="text-sm text-foreground/60 mt-1">Shown to users in the interface</p>
               </div>
@@ -329,13 +336,13 @@ export default function ModulesPage() {
                   placeholder="Brief description of this module"
                   required
                   rows={3}
-                  className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
+                  className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all resize-none"
                 />
                 <p className="text-sm text-foreground/60 mt-1">Help users understand the module's purpose</p>
               </div>
 
               {editingModule && (
-                <div className="bg-muted/50 rounded-lg p-4 border border-border">
+                <div className="bg-muted/50 rounded-lg p-4 border border-border-2">
                   <p className="font-semibold text-foreground mb-3 flex items-center gap-2">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
@@ -365,11 +372,11 @@ export default function ModulesPage() {
                 </div>
               )}
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-border">
+              <div className="flex justify-end gap-3 pt-4 border-t border-border-2">
                 <button
                   type="button"
                   onClick={() => setModalVisible(false)}
-                  className="px-6 py-2.5 border border-input rounded-lg text-foreground hover:bg-accent font-semibold transition-colors"
+                  className="px-6 py-2.5 border border-2-input rounded-lg text-foreground hover:bg-accent font-semibold transition-colors"
                 >
                   Cancel
                 </button>

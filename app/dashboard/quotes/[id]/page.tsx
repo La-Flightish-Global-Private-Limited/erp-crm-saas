@@ -8,6 +8,12 @@ import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
 export default function QuoteDetailPage() {
   const router = useRouter()
   const params = useParams()
@@ -69,7 +75,7 @@ export default function QuoteDetailPage() {
           <h3 className="text-lg font-semibold mb-4">Items</h3>
           <div className="space-y-2">
             {(quote.items || quote.lineItems || []).map((item, idx) => (
-              <div key={idx} className="flex justify-between border-b pb-2">
+              <div key={idx} className="flex justify-between border-2-b pb-2">
                 <div>
                   <p className="font-medium">{item.productName || item.name}</p>
                   <p className="text-sm text-muted-foreground">Qty: {item.quantity}</p>
@@ -78,7 +84,7 @@ export default function QuoteDetailPage() {
               </div>
             ))}
           </div>
-          <div className="mt-4 pt-4 border-t space-y-2">
+          <div className="mt-4 pt-4 border-2-t space-y-2">
             <div className="flex justify-between">
               <span>Subtotal</span>
               <span>${quote.subtotal.toFixed(2)}</span>

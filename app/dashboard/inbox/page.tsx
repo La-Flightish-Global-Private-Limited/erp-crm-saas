@@ -2,8 +2,13 @@
 
 import { useState, useEffect } from "react"
 
+
 import { getCurrentUser } from "@/lib/auth"
-import {
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
   getMessages,
   getMessageThreads,
   updateMessage,
@@ -102,8 +107,8 @@ export default function InboxPage() {
 
   return (
     <div><div className="flex h-[calc(100vh-4rem)]">
-        <div className="w-96 border-r border-border flex flex-col bg-card">
-          <div className="p-6 border-b border-border">
+        <div className="w-96 border-r border-border-2 flex flex-col bg-card">
+          <div className="p-6 border-b border-border-2">
             <h1 className="text-2xl font-semibold text-foreground mb-4">Unified Inbox</h1>
 
             <div className="grid grid-cols-2 gap-3 mb-4">
@@ -122,14 +127,14 @@ export default function InboxPage() {
               placeholder="Search messages..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground mb-3 focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground mb-3 focus:outline-none focus:ring-2 focus:ring-primary"
             />
 
             <div className="flex gap-2">
               <select
                 value={filterChannel}
                 onChange={(e) => setFilterChannel(e.target.value as MessageChannel | "all")}
-                className="flex-1 px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                className="flex-1 px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="all">All Channels</option>
                 <option value="whatsapp">WhatsApp</option>
@@ -141,7 +146,7 @@ export default function InboxPage() {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value as MessageStatus | "all")}
-                className="flex-1 px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                className="flex-1 px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="all">All Status</option>
                 <option value="unread">Unread</option>
@@ -214,7 +219,7 @@ export default function InboxPage() {
         <div className="flex-1 flex flex-col bg-background">
           {selectedThread ? (
             <>
-              <div className="p-6 bg-card border-b border-border">
+              <div className="p-6 bg-card border-b border-border-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-4">
                     <div
@@ -239,7 +244,7 @@ export default function InboxPage() {
                     </button>
                     <button
                       onClick={handleArchive}
-                      className="px-6 py-2 border border-input text-foreground rounded-lg hover:bg-muted font-medium transition-colors"
+                      className="px-6 py-2 border border-2-input text-foreground rounded-lg hover:bg-muted font-medium transition-colors"
                     >
                       Archive
                     </button>
@@ -267,7 +272,7 @@ export default function InboxPage() {
                       {message.subject && <div className="font-semibold mb-2">{message.subject}</div>}
                       <p className="whitespace-pre-wrap leading-relaxed">{message.body}</p>
                       {message.tags.length > 0 && (
-                        <div className="flex gap-1 mt-3 pt-3 border-t border-current/20">
+                        <div className="flex gap-1 mt-3 pt-3 border-t border-2-current/20">
                           {message.tags.map((tag) => (
                             <span key={tag} className="text-xs px-2 py-1 rounded bg-current/20">
                               {tag}
@@ -292,12 +297,12 @@ export default function InboxPage() {
                       onChange={(e) => setReplyBody(e.target.value)}
                       placeholder="Type your reply..."
                       rows={6}
-                      className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground mb-6 focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full px-4 py-3 border border-2-input rounded-lg bg-background text-foreground mb-6 focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                     <div className="flex justify-end gap-3">
                       <button
                         onClick={() => setShowReplyModal(false)}
-                        className="px-6 py-3 border border-input text-foreground rounded-lg hover:bg-muted font-medium transition-colors"
+                        className="px-6 py-3 border border-2-input text-foreground rounded-lg hover:bg-muted font-medium transition-colors"
                       >
                         Cancel
                       </button>

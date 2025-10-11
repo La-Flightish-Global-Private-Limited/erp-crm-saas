@@ -24,40 +24,46 @@ export default function LoginPage() {
   const [error, setError] = useState("")
 
   useEffect(() => {
-    // Initialize demo users and tenant
-    const users = JSON.parse(localStorage.getItem("users") || "[]")
-    const tenants = JSON.parse(localStorage.getItem("tenants") || "[]")
+    try {
+      // Initialize demo users and tenant
+      const users = JSON.parse(localStorage.getItem("users") || "[]")
+      const tenants = JSON.parse(localStorage.getItem("tenants") || "[]")
 
-    if (users.length === 0) {
-      const demoTenant = {
-        id: "tenant_demo",
-        name: "Demo Organization",
-        type: "enterprise",
-        createdAt: new Date().toISOString(),
+      if (users.length === 0) {
+        const demoTenant = {
+          id: "tenant_demo",
+          name: "Demo Organization",
+          type: "enterprise",
+          createdAt: new Date().toISOString(),
+        }
+
+        const demoUsers = DEMO_USERS.map((user, index) => ({
+          id: `user_demo_${index}`,
+          name: user.name,
+          email: user.email,
+          password: user.password,
+          tenantId: demoTenant.id,
+          role: user.role,
+          createdAt: new Date().toISOString(),
+        }))
+
+        localStorage.setItem("users", JSON.stringify(demoUsers))
+        localStorage.setItem("tenants", JSON.stringify([demoTenant]))
       }
-
-      const demoUsers = DEMO_USERS.map((user, index) => ({
-        id: `user_demo_${index}`,
-        name: user.name,
-        email: user.email,
-        password: user.password,
-        tenantId: demoTenant.id,
-        role: user.role,
-        createdAt: new Date().toISOString(),
-      }))
-
-      localStorage.setItem("users", JSON.stringify(demoUsers))
-      localStorage.setItem("tenants", JSON.stringify([demoTenant]))
+    } catch (error) {
+      console.error("Failed to initialize demo users:", error)
     }
   }, [])
 
   const handleDemoLogin = (demoEmail: string, demoPassword: string) => {
     setEmail(demoEmail)
     setPassword(demoPassword)
-    setTimeout(() => {
+    requestAnimationFrame(() => {
       const form = document.querySelector("form") as HTMLFormElement
-      form?.requestSubmit()
-    }, 100)
+      if (form) {
+        form.requestSubmit()
+      }
+    })
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -89,6 +95,7 @@ export default function LoginPage() {
         setError(`Invalid email or password. ${rateLimit.remaining} attempts remaining.`)
       }
     } catch (error) {
+      console.error("Login error:", error)
       setError("Login failed. Please try again.")
     } finally {
       setLoading(false)

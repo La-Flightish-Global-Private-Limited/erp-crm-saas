@@ -6,6 +6,13 @@ import { getCurrentUser, type User } from "@/lib/auth"
 import { Role, Permission, getRoleDisplayName, getRolePermissions, userHasPermission } from "@/lib/rbac"
 import { showToast } from "@/lib/toast"
 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
+
 interface CustomRole {
   id: string
   name: string
@@ -142,7 +149,7 @@ export default function RolesPage() {
         {canManageRoles && (
           <button
             onClick={handleAddRole}
-            className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+            className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
           >
             Create Role
           </button>
@@ -151,7 +158,7 @@ export default function RolesPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {allRoles.map((role) => (
-          <div key={role.id} className="border border-border rounded-lg p-6 bg-card">
+          <div key={role.id} className="border border-border-2 rounded-lg p-6 bg-card">
             <div className="flex items-start justify-between mb-4">
               <div>
                 <h3 className="text-lg font-semibold text-foreground">{role.displayName}</h3>
@@ -198,7 +205,7 @@ export default function RolesPage() {
 
       {modalVisible && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card border border-border rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border-2 rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-foreground">
                 {editingRole ? "Edit Role" : "Create Role"}
@@ -216,7 +223,7 @@ export default function RolesPage() {
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     required
                   />
                 </div>
@@ -226,7 +233,7 @@ export default function RolesPage() {
                     type="text"
                     value={formData.displayName}
                     onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     required
                   />
                 </div>
@@ -234,7 +241,7 @@ export default function RolesPage() {
 
               <div>
                 <label className="block text-sm font-medium mb-2 text-foreground">Permissions</label>
-                <div className="space-y-2 border border-border rounded-lg p-4 max-h-64 overflow-y-auto">
+                <div className="space-y-2 border border-border-2 rounded-lg p-4 max-h-64 overflow-y-auto">
                   {Object.values(Permission).map((permission) => (
                     <label key={permission} className="flex items-center gap-2 cursor-pointer">
                       <input
@@ -255,13 +262,13 @@ export default function RolesPage() {
                 <button
                   type="button"
                   onClick={() => setModalVisible(false)}
-                  className="px-4 py-2 border border-border rounded-lg hover:bg-muted text-foreground"
+                  className="px-4 py-2 border border-border-2 rounded-lg hover:bg-muted text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   {editingRole ? "Update" : "Create"}
                 </button>

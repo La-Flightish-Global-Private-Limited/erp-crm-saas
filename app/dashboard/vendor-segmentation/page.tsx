@@ -5,6 +5,13 @@ import { useRouter } from "next/navigation"
 import { getCurrentUser, type User } from "@/lib/auth"
 import { showToast } from "@/lib/toast"
 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
+
 interface VendorSegment {
   id: string
   name: string
@@ -179,7 +186,7 @@ export default function VendorSegmentationPage() {
         </div>
         <button
           onClick={handleAddSegment}
-          className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+          className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
         >
           Create Segment
         </button>
@@ -248,7 +255,7 @@ export default function VendorSegmentationPage() {
 
       {modalVisible && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card border border-border rounded-lg p-6 w-full max-w-2xl">
+          <div className="bg-card border border-border-2 rounded-lg p-6 w-full max-w-2xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-foreground">
                 {editingSegment ? "Edit Segment" : "Create Segment"}
@@ -265,7 +272,7 @@ export default function VendorSegmentationPage() {
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   required
                 />
               </div>
@@ -275,7 +282,7 @@ export default function VendorSegmentationPage() {
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   rows={3}
                 />
               </div>
@@ -287,7 +294,7 @@ export default function VendorSegmentationPage() {
                     type="number"
                     value={formData.minSpend}
                     onChange={(e) => setFormData({ ...formData, minSpend: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
                 <div>
@@ -296,7 +303,7 @@ export default function VendorSegmentationPage() {
                     type="number"
                     value={formData.maxSpend}
                     onChange={(e) => setFormData({ ...formData, maxSpend: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
               </div>
@@ -307,7 +314,7 @@ export default function VendorSegmentationPage() {
                   <select
                     value={formData.performance}
                     onChange={(e) => setFormData({ ...formData, performance: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="">Select Performance</option>
                     <option value="excellent">Excellent</option>
@@ -321,7 +328,7 @@ export default function VendorSegmentationPage() {
                   <select
                     value={formData.riskLevel}
                     onChange={(e) => setFormData({ ...formData, riskLevel: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="">Select Risk Level</option>
                     <option value="low">Low</option>
@@ -335,13 +342,13 @@ export default function VendorSegmentationPage() {
                 <button
                   type="button"
                   onClick={() => setModalVisible(false)}
-                  className="px-4 py-2 border border-border rounded-lg hover:bg-muted text-foreground"
+                  className="px-4 py-2 border border-border-2 rounded-lg hover:bg-muted text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   {editingSegment ? "Update" : "Create"}
                 </button>

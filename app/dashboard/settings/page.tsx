@@ -6,6 +6,13 @@ import { showToast } from "@/lib/toast"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
+
 export default function SettingsPage() {
   const [user] = useState(getCurrentUser())
   const [settings, setSettings] = useState({
@@ -58,25 +65,25 @@ export default function SettingsPage() {
             placeholder="Company Name"
             value={settings.companyName}
             onChange={(e) => setSettings({...settings, companyName: e.target.value})}
-            className="px-3 py-2 border rounded-lg"
+            className="px-3 py-2 border-2 rounded-lg"
           />
           <input
             placeholder="Phone"
             value={settings.phone}
             onChange={(e) => setSettings({...settings, phone: e.target.value})}
-            className="px-3 py-2 border rounded-lg"
+            className="px-3 py-2 border-2 rounded-lg"
           />
           <input
             placeholder="Address"
             value={settings.address}
             onChange={(e) => setSettings({...settings, address: e.target.value})}
-            className="px-3 py-2 border rounded-lg"
+            className="px-3 py-2 border-2 rounded-lg"
           />
           <input
             placeholder="Website"
             value={settings.website}
             onChange={(e) => setSettings({...settings, website: e.target.value})}
-            className="px-3 py-2 border rounded-lg"
+            className="px-3 py-2 border-2 rounded-lg"
           />
         </div>
       </Card>
@@ -89,12 +96,12 @@ export default function SettingsPage() {
             placeholder="Tax Rate (%)"
             value={settings.taxRate}
             onChange={(e) => setSettings({...settings, taxRate: Number(e.target.value)})}
-            className="px-3 py-2 border rounded-lg"
+            className="px-3 py-2 border-2 rounded-lg"
           />
           <select
             value={settings.fiscalYear}
             onChange={(e) => setSettings({...settings, fiscalYear: e.target.value})}
-            className="px-3 py-2 border rounded-lg"
+            className="px-3 py-2 border-2 rounded-lg"
           >
             <option value="January">January</option>
             <option value="April">April</option>
@@ -103,7 +110,7 @@ export default function SettingsPage() {
           <select
             value={settings.currency}
             onChange={(e) => setSettings({...settings, currency: e.target.value})}
-            className="px-3 py-2 border rounded-lg"
+            className="px-3 py-2 border-2 rounded-lg"
           >
             <option value="USD">USD</option>
             <option value="EUR">EUR</option>
@@ -118,7 +125,7 @@ export default function SettingsPage() {
           <select
             value={settings.timezone}
             onChange={(e) => setSettings({...settings, timezone: e.target.value})}
-            className="px-3 py-2 border rounded-lg"
+            className="px-3 py-2 border-2 rounded-lg"
           >
             <option value="UTC-5">UTC-5 (EST)</option>
             <option value="UTC+0">UTC+0 (GMT)</option>
@@ -127,7 +134,7 @@ export default function SettingsPage() {
           <select
             value={settings.dateFormat}
             onChange={(e) => setSettings({...settings, dateFormat: e.target.value})}
-            className="px-3 py-2 border rounded-lg"
+            className="px-3 py-2 border-2 rounded-lg"
           >
             <option value="MM/DD/YYYY">MM/DD/YYYY</option>
             <option value="DD/MM/YYYY">DD/MM/YYYY</option>
@@ -144,14 +151,14 @@ export default function SettingsPage() {
             placeholder="Min Password Length"
             value={settings.passwordMinLength}
             onChange={(e) => setSettings({...settings, passwordMinLength: Number(e.target.value)})}
-            className="px-3 py-2 border rounded-lg"
+            className="px-3 py-2 border-2 rounded-lg"
           />
           <input
             type="number"
             placeholder="Session Timeout (min)"
             value={settings.sessionTimeout}
             onChange={(e) => setSettings({...settings, sessionTimeout: Number(e.target.value)})}
-            className="px-3 py-2 border rounded-lg"
+            className="px-3 py-2 border-2 rounded-lg"
           />
         </div>
       </Card>

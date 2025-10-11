@@ -3,9 +3,14 @@
 import type React from "react"
 import { useState, useEffect } from "react"
 
+
 import { useAuth } from "@/lib/auth"
 import { useRouter } from "next/navigation"
-import {
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
   getPartnerIntegrations,
   installIntegration,
   getIntegrationInstalls,
@@ -98,15 +103,15 @@ export default function MarketplacePage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm text-muted-foreground">Available Integrations</div>
             <div className="text-3xl font-bold text-foreground mt-2">{integrations.length}</div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm text-muted-foreground">Your Installs</div>
             <div className="text-3xl font-bold text-primary mt-2">{userInstalls.length}</div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm text-muted-foreground">Total Installs</div>
             <div className="text-3xl font-bold text-foreground mt-2">
               {integrations.reduce((sum, i) => sum + i.installs, 0).toLocaleString()}
@@ -121,13 +126,13 @@ export default function MarketplacePage() {
               placeholder="Search integrations by name or description..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary min-w-[200px]"
+            className="px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary min-w-[200px]"
           >
             {categories.map((cat) => (
               <option key={cat.value} value={cat.value}>
@@ -138,7 +143,7 @@ export default function MarketplacePage() {
         </div>
 
         {filteredIntegrations.length === 0 ? (
-          <div className="bg-card rounded-lg border border-border p-16 text-center">
+          <div className="bg-card rounded-lg border border-border-2 p-16 text-center">
             <div className="text-6xl mb-4">🔍</div>
             <h3 className="text-xl font-semibold text-foreground mb-2">No integrations found</h3>
             <p className="text-muted-foreground">Try adjusting your search or filter criteria</p>
@@ -152,7 +157,7 @@ export default function MarketplacePage() {
               return (
                 <div
                   key={integration.id}
-                  className="bg-card rounded-lg border border-border p-6 hover:shadow-xl transition-all hover:border-primary/50 flex flex-col"
+                  className="bg-card rounded-lg border border-border p-6 hover:shadow-xl transition-all hover:border-2-primary/50 flex flex-col"
                 >
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex-1">
@@ -168,7 +173,7 @@ export default function MarketplacePage() {
                     {integration.description}
                   </p>
 
-                  <div className="flex items-center justify-between mb-4 pt-4 border-t border-border">
+                  <div className="flex items-center justify-between mb-4 pt-4 border-t border-border-2">
                     <div className="flex items-center gap-4 text-sm">
                       <div className="flex items-center gap-1">
                         <span className="text-yellow-500 text-lg">★</span>
@@ -189,7 +194,7 @@ export default function MarketplacePage() {
                     {isInstalled ? (
                       <button
                         disabled
-                        className="flex-1 px-4 py-2 bg-muted text-muted-foreground rounded-lg cursor-not-allowed font-medium"
+                        className="flex-1 px-4 py-2 bg-muted text-muted-foreground rounded-lg cursor-not-allowed font-medium transition-all duration-200"
                       >
                         ✓ Installed
                       </button>
@@ -209,7 +214,7 @@ export default function MarketplacePage() {
                         setSelectedIntegration(integration)
                         setShowReviewModal(true)
                       }}
-                      className="px-4 py-2 border border-input text-foreground rounded-lg hover:bg-muted font-medium transition-colors"
+                      className="px-4 py-2 border border-2-input text-foreground rounded-lg hover:bg-muted font-medium transition-colors"
                     >
                       Review
                     </button>
@@ -233,7 +238,7 @@ export default function MarketplacePage() {
                   type="text"
                   name="apiKey"
                   required
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Enter your API key"
                 />
               </div>
@@ -242,7 +247,7 @@ export default function MarketplacePage() {
                 <input
                   type="url"
                   name="webhookUrl"
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="https://your-webhook-url.com"
                 />
               </div>
@@ -259,7 +264,7 @@ export default function MarketplacePage() {
                     setShowInstallModal(false)
                     setSelectedIntegration(null)
                   }}
-                  className="flex-1 px-6 py-3 border border-input text-foreground rounded-lg hover:bg-muted font-medium transition-colors"
+                  className="flex-1 px-6 py-3 border border-2-input text-foreground rounded-lg hover:bg-muted font-medium transition-colors"
                 >
                   Cancel
                 </button>
@@ -280,7 +285,7 @@ export default function MarketplacePage() {
                 <select
                   name="rating"
                   required
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                 >
                   <option value="5">★★★★★ Excellent</option>
                   <option value="4">★★★★☆ Good</option>
@@ -295,7 +300,7 @@ export default function MarketplacePage() {
                   name="comment"
                   required
                   rows={4}
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Tell us about your experience..."
                 />
               </div>
@@ -312,7 +317,7 @@ export default function MarketplacePage() {
                     setShowReviewModal(false)
                     setSelectedIntegration(null)
                   }}
-                  className="flex-1 px-6 py-3 border border-input text-foreground rounded-lg hover:bg-muted font-medium transition-colors"
+                  className="flex-1 px-6 py-3 border border-2-input text-foreground rounded-lg hover:bg-muted font-medium transition-colors"
                 >
                   Cancel
                 </button>

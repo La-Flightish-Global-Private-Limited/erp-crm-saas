@@ -19,7 +19,12 @@ import {
   type PartnerFeatures,
 } from "@/lib/whitelabel-service"
 import { showToast } from "@/lib/toast"
-import {
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
   ArrowLeft,
   Save,
   Palette,
@@ -299,7 +304,7 @@ export default function PartnerDetailPage() {
                 {domains.map((domain) => (
                   <div
                     key={domain.id}
-                    className="flex items-center justify-between p-4 border border-border rounded-lg"
+                    className="flex items-center justify-between p-4 border-2 border-2-border-2 rounded-lg"
                   >
                     <div className="flex items-center gap-4">
                       <div>

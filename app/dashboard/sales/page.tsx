@@ -2,6 +2,7 @@
 
 import type React from "react"
 
+
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getCurrentUser, getCurrentTenant, type User } from "@/lib/auth"
@@ -18,6 +19,12 @@ import {
 } from "@/lib/sales"
 import { getContacts } from "@/lib/crm"
 import { PipelineColumn } from "@/components/sales/pipeline-column"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function SalesPage() {
   const router = useRouter()
@@ -196,15 +203,15 @@ export default function SalesPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="bg-card border border-border rounded-lg p-6">
+          <div className="bg-card border border-border-2 rounded-lg p-6">
             <p className="text-sm text-muted-foreground mb-2">Total Pipeline Value</p>
             <p className="text-3xl font-bold text-foreground">${totalValue.toLocaleString()}</p>
           </div>
-          <div className="bg-card border border-border rounded-lg p-6">
+          <div className="bg-card border border-border-2 rounded-lg p-6">
             <p className="text-sm text-muted-foreground mb-2">Won Deals</p>
             <p className="text-3xl font-bold text-green-600">${wonValue.toLocaleString()}</p>
           </div>
-          <div className="bg-card border border-border rounded-lg p-6">
+          <div className="bg-card border border-border-2 rounded-lg p-6">
             <p className="text-sm text-muted-foreground mb-2">Total Deals</p>
             <p className="text-3xl font-bold text-foreground">{allDeals.length}</p>
           </div>
@@ -228,7 +235,7 @@ export default function SalesPage() {
       {/* Add/Edit Deal Modal */}
       {modalVisible && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card border border-border rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border-2 rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <h2 className="text-2xl font-bold text-foreground mb-6">{editingDeal ? "Edit Deal" : "Add Deal"}</h2>
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -239,7 +246,7 @@ export default function SalesPage() {
                     required
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-2-transparent"
                   />
                 </div>
 
@@ -249,7 +256,7 @@ export default function SalesPage() {
                     <select
                       value={formData.contactId}
                       onChange={(e) => setFormData({ ...formData, contactId: e.target.value })}
-                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-2-transparent"
                     >
                       <option value="">Select contact</option>
                       {contacts.map((contact) => (
@@ -268,7 +275,7 @@ export default function SalesPage() {
                       type="text"
                       value={formData.contactName}
                       onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
-                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-2-transparent"
                     />
                   </div>
 
@@ -279,7 +286,7 @@ export default function SalesPage() {
                       required
                       value={formData.company}
                       onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-2-transparent"
                     />
                   </div>
 
@@ -292,7 +299,7 @@ export default function SalesPage() {
                       step="0.01"
                       value={formData.value}
                       onChange={(e) => setFormData({ ...formData, value: e.target.value })}
-                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-2-transparent"
                     />
                   </div>
 
@@ -302,7 +309,7 @@ export default function SalesPage() {
                       required
                       value={formData.stage}
                       onChange={(e) => setFormData({ ...formData, stage: e.target.value as PipelineStage })}
-                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-2-transparent"
                     >
                       {pipelineStages.map((stage) => (
                         <option key={stage.key} value={stage.key}>
@@ -321,7 +328,7 @@ export default function SalesPage() {
                       max="100"
                       value={formData.probability}
                       onChange={(e) => setFormData({ ...formData, probability: e.target.value })}
-                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-2-transparent"
                     />
                   </div>
 
@@ -332,7 +339,7 @@ export default function SalesPage() {
                       required
                       value={formData.expectedCloseDate}
                       onChange={(e) => setFormData({ ...formData, expectedCloseDate: e.target.value })}
-                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                      className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-2-transparent"
                     />
                   </div>
                 </div>
@@ -343,7 +350,7 @@ export default function SalesPage() {
                     rows={3}
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-2-transparent"
                   />
                 </div>
 
@@ -353,7 +360,7 @@ export default function SalesPage() {
                     rows={3}
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg focus:ring-2 focus:ring-primary focus:border-2-transparent"
                   />
                 </div>
 
@@ -361,7 +368,7 @@ export default function SalesPage() {
                   <button
                     type="button"
                     onClick={() => setModalVisible(false)}
-                    className="px-4 py-2 border border-border text-foreground rounded-lg hover:bg-accent transition-colors"
+                    className="px-4 py-2 border border-border-2 text-foreground rounded-lg hover:bg-accent transition-colors"
                   >
                     Cancel
                   </button>
@@ -381,7 +388,7 @@ export default function SalesPage() {
       {/* Deal Details Modal */}
       {detailModalVisible && selectedDeal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card border border-border rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border-2 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <h2 className="text-2xl font-bold text-foreground mb-6">Deal Details</h2>
               <div className="space-y-4">
@@ -424,10 +431,10 @@ export default function SalesPage() {
               </div>
 
               {userHasPermission(currentUser, Permission.MANAGE_SALES) && (
-                <div className="flex justify-end gap-3 pt-6 border-t mt-6">
+                <div className="flex justify-end gap-3 pt-6 border-2-t mt-6">
                   <button
                     onClick={() => setDetailModalVisible(false)}
-                    className="px-4 py-2 border border-border text-foreground rounded-lg hover:bg-card/80 transition-colors"
+                    className="px-4 py-2 border border-border-2 text-foreground rounded-lg hover:bg-card/80 transition-colors"
                   >
                     Close
                   </button>

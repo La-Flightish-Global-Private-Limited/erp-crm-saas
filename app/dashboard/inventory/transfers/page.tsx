@@ -5,6 +5,13 @@ import { useRouter } from "next/navigation"
 import { getCurrentUser, type User } from "@/lib/auth"
 import { showToast } from "@/lib/toast"
 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
+
 interface TransferItem {
   productId: string
   productName: string
@@ -302,7 +309,7 @@ export default function InventoryTransfersPage() {
         </div>
         <button
           onClick={handleAdd}
-          className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+          className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
         >
           New Transfer
         </button>
@@ -310,7 +317,7 @@ export default function InventoryTransfersPage() {
 
       <div className="grid gap-6">
         {transfers.map(transfer => (
-          <div key={transfer.id} className="bg-card border border-border rounded-lg p-6">
+          <div key={transfer.id} className="bg-card border border-border-2 rounded-lg p-6">
             <div className="flex items-start justify-between mb-4">
               <div>
                 <h3 className="text-lg font-semibold text-foreground">{transfer.transferNumber}</h3>
@@ -394,7 +401,7 @@ export default function InventoryTransfersPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => handleEdit(transfer)}
-                className="px-3 py-2 text-sm border border-border rounded hover:bg-muted text-foreground"
+                className="px-3 py-2 text-sm border border-border-2 rounded hover:bg-muted text-foreground"
                 disabled={transfer.status === "completed" || transfer.status === "cancelled"}
               >
                 Edit
@@ -412,7 +419,7 @@ export default function InventoryTransfersPage() {
 
       {modalVisible && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card border border-border rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border-2 rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-foreground">
                 {editingTransfer ? "Edit Transfer" : "New Transfer"}
@@ -429,7 +436,7 @@ export default function InventoryTransfersPage() {
                   <select
                     value={formData.fromLocationId}
                     onChange={(e) => setFormData({ ...formData, fromLocationId: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     required
                   >
                     <option value="">Select location</option>
@@ -445,7 +452,7 @@ export default function InventoryTransfersPage() {
                   <select
                     value={formData.toLocationId}
                     onChange={(e) => setFormData({ ...formData, toLocationId: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     required
                   >
                     <option value="">Select location</option>
@@ -460,28 +467,28 @@ export default function InventoryTransfersPage() {
 
               <div>
                 <label className="block text-sm font-medium mb-2 text-foreground">Items</label>
-                <div className="border border-border rounded-lg p-4 space-y-4">
+                <div className="border border-border-2 rounded-lg p-4 space-y-4">
                   <div className="grid grid-cols-4 gap-2">
                     <input
                       type="text"
                       placeholder="Product Name"
                       value={newItem.productName}
                       onChange={(e) => setNewItem({ ...newItem, productName: e.target.value })}
-                      className="px-3 py-2 border border-input rounded bg-background text-foreground"
+                      className="px-3 py-2 border border-2-input rounded bg-background text-foreground"
                     />
                     <input
                       type="text"
                       placeholder="SKU"
                       value={newItem.sku}
                       onChange={(e) => setNewItem({ ...newItem, sku: e.target.value })}
-                      className="px-3 py-2 border border-input rounded bg-background text-foreground"
+                      className="px-3 py-2 border border-2-input rounded bg-background text-foreground"
                     />
                     <input
                       type="number"
                       placeholder="Quantity"
                       value={newItem.quantity}
                       onChange={(e) => setNewItem({ ...newItem, quantity: Number(e.target.value) })}
-                      className="px-3 py-2 border border-input rounded bg-background text-foreground"
+                      className="px-3 py-2 border border-2-input rounded bg-background text-foreground"
                       min="1"
                     />
                     <div className="flex gap-2">
@@ -490,14 +497,14 @@ export default function InventoryTransfersPage() {
                         placeholder="Unit Cost"
                         value={newItem.unitCost}
                         onChange={(e) => setNewItem({ ...newItem, unitCost: Number(e.target.value) })}
-                        className="flex-1 px-3 py-2 border border-input rounded bg-background text-foreground"
+                        className="flex-1 px-3 py-2 border border-2-input rounded bg-background text-foreground"
                         min="0"
                         step="0.01"
                       />
                       <button
                         type="button"
                         onClick={addItem}
-                        className="px-3 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"
+                        className="px-3 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 transition-all duration-200"
                       >
                         Add
                       </button>
@@ -531,7 +538,7 @@ export default function InventoryTransfersPage() {
                 <textarea
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   rows={3}
                 />
               </div>
@@ -540,13 +547,13 @@ export default function InventoryTransfersPage() {
                 <button
                   type="button"
                   onClick={() => setModalVisible(false)}
-                  className="px-4 py-2 border border-border rounded-lg hover:bg-muted text-foreground"
+                  className="px-4 py-2 border border-border-2 rounded-lg hover:bg-muted text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   {editingTransfer ? "Update" : "Create"}
                 </button>

@@ -5,6 +5,7 @@ import { TicketIcon, AlertCircle, Clock, Plus } from "lucide-react"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 
+
 import { getCurrentUser } from "@/lib/auth"
 import { getContacts } from "@/lib/crm"
 import { getInvoices } from "@/lib/finance"
@@ -28,6 +29,12 @@ import { DataTable } from "@/components/ui/data-table"
 import { showToast } from "@/lib/toast"
 import { Button } from "@/components/ui/button"
 import { sanitizeInput } from "@/lib/sanitize"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function SupportPage() {
   const router = useRouter()
@@ -289,28 +296,28 @@ export default function SupportPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-card p-6 rounded-lg border border-border hover:shadow-md transition-shadow">
+          <div className="bg-card p-6 rounded-lg border border-border-2 hover:shadow-md transition-shadow">
             <div className="flex items-center justify-between mb-2">
               <div className="text-sm font-medium text-foreground">Total Tickets</div>
               <TicketIcon className="w-5 h-5 text-foreground/50" />
             </div>
             <div className="text-3xl font-bold text-foreground">{stats.total}</div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border hover:shadow-md transition-shadow">
+          <div className="bg-card p-6 rounded-lg border border-border-2 hover:shadow-md transition-shadow">
             <div className="flex items-center justify-between mb-2">
               <div className="text-sm font-medium text-foreground">Open / In Progress</div>
               <AlertCircle className="w-5 h-5 text-blue-500" />
             </div>
             <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">{stats.open + stats.inProgress}</div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border hover:shadow-md transition-shadow">
+          <div className="bg-card p-6 rounded-lg border border-border-2 hover:shadow-md transition-shadow">
             <div className="flex items-center justify-between mb-2">
               <div className="text-sm font-medium text-foreground">Urgent</div>
               <AlertCircle className="w-5 h-5 text-red-500" />
             </div>
             <div className="text-3xl font-bold text-red-600 dark:text-red-400">{stats.urgent}</div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border hover:shadow-md transition-shadow">
+          <div className="bg-card p-6 rounded-lg border border-border-2 hover:shadow-md transition-shadow">
             <div className="flex items-center justify-between mb-2">
               <div className="text-sm font-medium text-foreground">Avg Response Time</div>
               <Clock className="w-5 h-5 text-foreground/50" />
@@ -376,7 +383,7 @@ export default function SupportPage() {
       {isTicketModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <h2 className="text-xl font-semibold text-foreground">
                 {editingTicket ? "Edit Ticket" : "Create Ticket"}
               </h2>
@@ -389,7 +396,7 @@ export default function SupportPage() {
                   required
                   value={formData.subject || ""}
                   onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   placeholder="Brief description of the issue"
                 />
               </div>
@@ -401,7 +408,7 @@ export default function SupportPage() {
                   rows={4}
                   value={formData.description || ""}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   placeholder="Detailed description of the issue"
                 />
               </div>
@@ -412,7 +419,7 @@ export default function SupportPage() {
                   <select
                     value={formData.customerId || ""}
                     onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="">Select customer (optional)</option>
                     {contacts.map((c) => (
@@ -428,7 +435,7 @@ export default function SupportPage() {
                     required
                     value={formData.category || "general"}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="billing">Billing</option>
                     <option value="technical">Technical</option>
@@ -448,7 +455,7 @@ export default function SupportPage() {
                     required
                     value={formData.priority || "normal"}
                     onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="low">Low</option>
                     <option value="normal">Normal</option>
@@ -462,7 +469,7 @@ export default function SupportPage() {
                     required
                     value={formData.status || "open"}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="open">Open</option>
                     <option value="in-progress">In Progress</option>
@@ -477,13 +484,13 @@ export default function SupportPage() {
                 <button
                   type="button"
                   onClick={() => setIsTicketModalOpen(false)}
-                  className="px-4 py-2 border border-input rounded-lg text-muted-foreground hover:bg-muted"
+                  className="px-4 py-2 border border-2-input rounded-lg text-muted-foreground hover:bg-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   {editingTicket ? "Update" : "Create"}
                 </button>
@@ -497,7 +504,7 @@ export default function SupportPage() {
       {isViewModalOpen && viewingTicket && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold text-foreground">{viewingTicket.ticketNumber}</h2>
                 <div className="flex gap-2">
@@ -560,7 +567,7 @@ export default function SupportPage() {
 
               {/* Billing Context */}
               {viewingTicket.billingContext && (
-                <div className="border border-border rounded-lg p-4">
+                <div className="border border-border-2 rounded-lg p-4">
                   <h4 className="text-base font-semibold text-foreground mb-3">Billing Context</h4>
                   <div className="grid grid-cols-2 gap-4">
                     <div>

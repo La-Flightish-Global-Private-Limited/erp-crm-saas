@@ -2,6 +2,7 @@
 
 import type React from "react"
 
+
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getCurrentUser, type User } from "@/lib/auth"
@@ -14,6 +15,12 @@ import {
   type Integration,
 } from "@/lib/integrations"
 import { Permission, userHasPermission } from "@/lib/rbac"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function IntegrationsPage() {
   const router = useRouter()
@@ -173,7 +180,7 @@ export default function IntegrationsPage() {
       {/* Integrations Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredIntegrations.map((integration) => (
-          <div key={integration.id} className="bg-card rounded-lg border border-border p-6">
+          <div key={integration.id} className="bg-card rounded-lg border border-border-2 p-6">
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center gap-3">
                 <div className="text-3xl">{integration.logo}</div>
@@ -201,7 +208,7 @@ export default function IntegrationsPage() {
                 {integration.status === IntegrationStatus.CONNECTED ? (
                   <button
                     onClick={() => handleDisconnect(integration)}
-                    className="flex-1 px-4 py-2 border border-destructive rounded text-destructive hover:bg-destructive/10 text-sm transition-colors"
+                    className="flex-1 px-4 py-2 border border-2-destructive rounded text-destructive hover:bg-destructive/10 text-sm transition-colors"
                   >
                     Disconnect
                   </button>
@@ -222,7 +229,7 @@ export default function IntegrationsPage() {
       {/* Configuration Modal */}
       {modalVisible && selectedIntegration && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-card rounded-lg p-6 w-full max-w-md border border-border">
+          <div className="bg-card rounded-lg p-6 w-full max-w-md border border-border-2">
             <h2 className="text-xl font-bold text-foreground mb-4">Connect {selectedIntegration.name}</h2>
             <form onSubmit={handleSaveConfig} className="space-y-4">
               <div>
@@ -235,7 +242,7 @@ export default function IntegrationsPage() {
                   onChange={(e) => setConfigData({ ...configData, apiKey: e.target.value })}
                   required
                   placeholder="Enter your API key"
-                  className="w-full px-3 py-2 border border-input rounded bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded bg-background text-foreground"
                 />
               </div>
 
@@ -249,7 +256,7 @@ export default function IntegrationsPage() {
                   onChange={(e) => setConfigData({ ...configData, apiSecret: e.target.value })}
                   required
                   placeholder="Enter your API secret"
-                  className="w-full px-3 py-2 border border-input rounded bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded bg-background text-foreground"
                 />
               </div>
 
@@ -260,7 +267,7 @@ export default function IntegrationsPage() {
                   value={configData.webhookUrl || ""}
                   onChange={(e) => setConfigData({ ...configData, webhookUrl: e.target.value })}
                   placeholder="https://your-domain.com/webhooks"
-                  className="w-full px-3 py-2 border border-input rounded bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded bg-background text-foreground"
                 />
               </div>
 
@@ -268,7 +275,7 @@ export default function IntegrationsPage() {
                 <button
                   type="button"
                   onClick={() => setModalVisible(false)}
-                  className="px-4 py-2 border border-border rounded text-foreground hover:bg-muted transition-colors"
+                  className="px-4 py-2 border border-border-2 rounded text-foreground hover:bg-muted transition-colors"
                 >
                   Cancel
                 </button>

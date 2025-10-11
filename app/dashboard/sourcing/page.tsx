@@ -28,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select } from "@/components/ui/select"
 import { showToast } from "@/lib/toast"
 import {
+
   getSourcingEvents,
   createSourcingEvent,
   updateSourcingEvent,
@@ -40,6 +41,12 @@ import {
   type SourcingStatus,
 } from "@/lib/sourcing"
 import { getVendors } from "@/lib/vendors"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function SourcingPage() {
   const [events, setEvents] = useState<SourcingEvent[]>(getSourcingEvents())
@@ -247,19 +254,19 @@ export default function SourcingPage() {
 
       {/* Statistics */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-card border border-border rounded-lg p-4">
+        <div className="bg-card border border-border-2 rounded-lg p-4">
           <div className="text-sm font-medium text-foreground/70">Total Events</div>
           <div className="text-2xl font-bold text-foreground mt-1">{stats.total}</div>
         </div>
-        <div className="bg-card border border-border rounded-lg p-4">
+        <div className="bg-card border border-border-2 rounded-lg p-4">
           <div className="text-sm font-medium text-foreground/70">Active</div>
           <div className="text-2xl font-bold text-foreground mt-1">{stats.active}</div>
         </div>
-        <div className="bg-card border border-border rounded-lg p-4">
+        <div className="bg-card border border-border-2 rounded-lg p-4">
           <div className="text-sm font-medium text-foreground/70">Awarded</div>
           <div className="text-2xl font-bold text-foreground mt-1">{stats.awarded}</div>
         </div>
-        <div className="bg-card border border-border rounded-lg p-4">
+        <div className="bg-card border border-border-2 rounded-lg p-4">
           <div className="text-sm font-medium text-foreground/70">Total Value</div>
           <div className="text-2xl font-bold text-foreground mt-1">${stats.totalValue.toLocaleString()}</div>
         </div>
@@ -288,7 +295,7 @@ export default function SourcingPage() {
       {/* Create Event Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-card border border-border rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border-2 rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold text-foreground mb-4">Create Sourcing Event</h2>
 
             <div className="space-y-4">
@@ -364,7 +371,7 @@ export default function SourcingPage() {
       {/* Detail Modal */}
       {showDetailModal && selectedEvent && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-card border border-border rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border-2 rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-start mb-4">
               <div>
                 <h2 className="text-xl font-bold text-foreground">{selectedEvent.title}</h2>
@@ -430,7 +437,7 @@ export default function SourcingPage() {
                 </h3>
                 <div className="space-y-3">
                   {selectedEvent.responses.map((response) => (
-                    <div key={response.id} className="border border-border rounded-lg p-4">
+                    <div key={response.id} className="border border-border-2 rounded-lg p-4">
                       <div className="flex justify-between items-start mb-2">
                         <div>
                           <div className="font-medium text-foreground">{response.vendorName}</div>
@@ -466,7 +473,7 @@ export default function SourcingPage() {
 
               {/* Award Information */}
               {selectedEvent.awardedVendorId && (
-                <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+                <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-2-green-800 rounded-lg p-4">
                   <h3 className="font-semibold text-foreground mb-2">Award Details</h3>
                   <div className="text-sm space-y-1">
                     <div>
@@ -498,14 +505,14 @@ export default function SourcingPage() {
       {/* Invite Vendors Modal */}
       {showInviteModal && selectedEvent && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-card border border-border rounded-lg p-6 w-full max-w-2xl">
+          <div className="bg-card border border-border-2 rounded-lg p-6 w-full max-w-2xl">
             <h2 className="text-xl font-bold text-foreground mb-4">Invite Vendors</h2>
 
             <div className="space-y-3 max-h-96 overflow-y-auto">
               {vendors.map((vendor) => (
                 <label
                   key={vendor.id}
-                  className="flex items-center gap-3 p-3 border border-border rounded hover:bg-muted/50 cursor-pointer"
+                  className="flex items-center gap-3 p-3 border border-border-2 rounded hover:bg-muted/50 cursor-pointer"
                 >
                   <input
                     type="checkbox"
@@ -545,7 +552,7 @@ export default function SourcingPage() {
       {/* Award Modal */}
       {showAwardModal && selectedEvent && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-card border border-border rounded-lg p-6 w-full max-w-2xl">
+          <div className="bg-card border border-border-2 rounded-lg p-6 w-full max-w-2xl">
             <h2 className="text-xl font-bold text-foreground mb-4">Award Contract</h2>
 
             <div className="space-y-4">

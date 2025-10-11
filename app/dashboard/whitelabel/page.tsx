@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
+
   Dialog,
   DialogContent,
   DialogDescription,
@@ -19,6 +20,12 @@ import { Select } from "@/components/ui/select"
 import { whitelabelService, type Partner } from "@/lib/whitelabel-service"
 import { showToast } from "@/lib/toast"
 import { Plus, Search, Building2, Mail, Phone, Calendar, DollarSign } from "lucide-react"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 /**
  * Whitelabel Admin Panel - Partner List
@@ -131,7 +138,7 @@ export default function WhitelabelPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {filteredPartners.map((partner) => (
           <Link key={partner.id} href={`/dashboard/whitelabel/${partner.id}`}>
-            <Card className="p-6 hover:border-primary transition-colors cursor-pointer">
+            <Card className="p-6 hover:border-2-primary transition-colors cursor-pointer">
               <div className="space-y-4">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">

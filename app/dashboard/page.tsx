@@ -45,6 +45,11 @@ import { getProducts, getLowStockProducts } from "@/lib/inventory"
 import { getTickets } from "@/lib/support"
 import { getSubscriptions } from "@/lib/subscriptions"
 import { DashboardGrid } from "@/components/dashboard/dashboard-grid"
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 import { 
   Settings, 
   BarChart3, 
@@ -290,7 +295,7 @@ export default function DashboardPage() {
     const isPositive = growth >= 0
     
     return (
-      <div className="bg-card p-6 rounded-lg border border-border hover:shadow-lg transition-all duration-200">
+      <div className="bg-card p-6 rounded-lg border-2 border-2-border-2 hover:shadow-lg transition-all duration-200">
         <div className="flex items-center justify-between mb-4">
           <div className="p-2 bg-primary/10 rounded-lg">
             <Icon className="w-5 h-5 text-primary" />
@@ -314,7 +319,7 @@ export default function DashboardPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-2-b-2 border-2-primary mx-auto mb-4"></div>
           <p className="text-muted-foreground">Loading dashboard...</p>
         </div>
       </div>
@@ -375,7 +380,7 @@ export default function DashboardPage() {
           <button
             onClick={loadDashboardData}
             disabled={isLoading}
-            className="flex items-center gap-2 px-4 py-2 border border-input rounded-lg hover:bg-muted transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 border-2 border-2-input rounded-lg hover:bg-muted transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
             Refresh
@@ -448,7 +453,7 @@ export default function DashboardPage() {
           {/* Charts and Activity Feed */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Revenue Chart */}
-            <div className="lg:col-span-2 bg-card p-6 rounded-lg border border-border">
+            <div className="lg:col-span-2 bg-card p-6 rounded-lg border-2 border-2-border-2">
               <h3 className="text-lg font-semibold mb-6 text-foreground flex items-center gap-2">
                 <TrendingUp className="w-5 h-5" />
                 Revenue Trend (Last 7 Days)
@@ -476,14 +481,14 @@ export default function DashboardPage() {
             </div>
             
             {/* Activity Feed */}
-            <div className="bg-card p-6 rounded-lg border border-border">
+            <div className="bg-card p-6 rounded-lg border-2 border-2-border-2">
               <h3 className="text-lg font-semibold mb-6 text-foreground flex items-center gap-2">
                 <Activity className="w-5 h-5" />
                 Recent Activity
               </h3>
               <div className="space-y-4 max-h-64 overflow-y-auto">
                 {activities.map((activity) => (
-                  <div key={activity.id} className="flex items-start gap-3 pb-3 border-b border-border last:border-0">
+                  <div key={activity.id} className="flex items-start gap-3 pb-3 border-2-b border-2-border-2 last:border-2-0">
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm ${activity.color}`}>
                       {activity.icon}
                     </div>
@@ -501,7 +506,7 @@ export default function DashboardPage() {
           </div>
           
           {/* Quick Actions */}
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border-2 border-2-border-2">
             <h3 className="text-lg font-semibold mb-6 text-foreground">Quick Actions</h3>
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {[
@@ -515,7 +520,7 @@ export default function DashboardPage() {
                 <button
                   key={action.label}
                   onClick={() => router.push(action.path)}
-                  className="flex flex-col items-center gap-3 p-4 border border-border rounded-lg hover:bg-muted transition-colors"
+                  className="flex flex-col items-center gap-3 p-4 border-2 border-2-border-2 rounded-lg hover:bg-muted transition-colors"
                 >
                   <div className={`w-12 h-12 ${action.color} rounded-lg flex items-center justify-center text-white text-xl`}>
                     {action.icon}
@@ -531,22 +536,22 @@ export default function DashboardPage() {
       {/* Analytics Mode */}
       {viewMode === "analytics" && (
         <div className="space-y-6">
-          <div className="bg-card p-8 rounded-lg border border-border text-center">
+          <div className="bg-card p-8 rounded-lg border-2 border-2-border-2 text-center">
             <TrendingUp className="w-16 h-16 text-primary mx-auto mb-4" />
             <h3 className="text-2xl font-semibold text-foreground mb-2">Advanced Analytics</h3>
             <p className="text-muted-foreground mb-6">
               Comprehensive business intelligence and data visualization tools
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-              <div className="p-6 border border-border rounded-lg">
+              <div className="p-6 border-2 border-2-border-2 rounded-lg">
                 <h4 className="font-semibold text-foreground mb-2">Sales Analytics</h4>
                 <p className="text-sm text-muted-foreground">Revenue trends, conversion rates, and sales performance metrics</p>
               </div>
-              <div className="p-6 border border-border rounded-lg">
+              <div className="p-6 border-2 border-2-border-2 rounded-lg">
                 <h4 className="font-semibold text-foreground mb-2">Customer Insights</h4>
                 <p className="text-sm text-muted-foreground">Customer behavior, segmentation, and lifetime value analysis</p>
               </div>
-              <div className="p-6 border border-border rounded-lg">
+              <div className="p-6 border-2 border-2-border-2 rounded-lg">
                 <h4 className="font-semibold text-foreground mb-2">Operational Metrics</h4>
                 <p className="text-sm text-muted-foreground">Inventory turnover, support metrics, and operational efficiency</p>
               </div>
@@ -558,14 +563,14 @@ export default function DashboardPage() {
       {/* Performance Mode */}
       {viewMode === "performance" && (
         <div className="space-y-6">
-          <div className="bg-card p-8 rounded-lg border border-border text-center">
+          <div className="bg-card p-8 rounded-lg border-2 border-2-border-2 text-center">
             <Target className="w-16 h-16 text-primary mx-auto mb-4" />
             <h3 className="text-2xl font-semibold text-foreground mb-2">Performance Monitoring</h3>
             <p className="text-muted-foreground mb-6">
               System performance, user activity, and business KPI tracking
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-              <div className="p-6 border border-border rounded-lg">
+              <div className="p-6 border-2 border-2-border-2 rounded-lg">
                 <h4 className="font-semibold text-foreground mb-2">System Health</h4>
                 <p className="text-sm text-muted-foreground mb-4">Monitor application performance and uptime</p>
                 <div className="flex items-center gap-2">
@@ -573,7 +578,7 @@ export default function DashboardPage() {
                   <span className="text-sm text-foreground">All systems operational</span>
                 </div>
               </div>
-              <div className="p-6 border border-border rounded-lg">
+              <div className="p-6 border-2 border-2-border-2 rounded-lg">
                 <h4 className="font-semibold text-foreground mb-2">Business KPIs</h4>
                 <p className="text-sm text-muted-foreground mb-4">Track key performance indicators and goals</p>
                 <div className="flex items-center gap-2">

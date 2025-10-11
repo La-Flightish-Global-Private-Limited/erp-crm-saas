@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
+
   BarChart,
   Bar,
   LineChart,
@@ -22,6 +23,12 @@ import { getCurrentUser, type User } from "@/lib/auth"
 import { getSalesMetrics, getCRMMetrics, getRevenueByMonth, getDealsByStageReport, exportToCSV } from "@/lib/reports"
 import { getContacts, getLeads } from "@/lib/crm"
 import { getDeals } from "@/lib/sales"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 const COLORS = ["#000000", "#404040", "#737373", "#a3a3a3", "#d4d4d4", "#e5e5e5"]
 
@@ -143,7 +150,7 @@ export default function ReportsPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 border-b border-border">
+        <div className="flex gap-1 border-b border-border-2">
           <button
             onClick={() => setActiveTab("sales")}
             className={`px-6 py-3 font-semibold transition-colors ${
@@ -202,7 +209,7 @@ export default function ReportsPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div className="bg-card p-6 rounded-xl border border-border hover:shadow-lg transition-shadow">
+            <div className="bg-card p-6 rounded-xl border border-border-2 hover:shadow-lg transition-shadow">
               <div className="flex items-center justify-between mb-3">
                 <div className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">Total Revenue</div>
                 <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
@@ -225,7 +232,7 @@ export default function ReportsPage() {
               <div className="text-sm text-foreground/60 mt-2">Across all deals</div>
             </div>
 
-            <div className="bg-card p-6 rounded-xl border border-border hover:shadow-lg transition-shadow">
+            <div className="bg-card p-6 rounded-xl border border-border-2 hover:shadow-lg transition-shadow">
               <div className="flex items-center justify-between mb-3">
                 <div className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">Deals Won</div>
                 <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
@@ -248,7 +255,7 @@ export default function ReportsPage() {
               <div className="text-sm text-foreground/60 mt-2">Successfully closed</div>
             </div>
 
-            <div className="bg-card p-6 rounded-xl border border-border hover:shadow-lg transition-shadow">
+            <div className="bg-card p-6 rounded-xl border border-border-2 hover:shadow-lg transition-shadow">
               <div className="flex items-center justify-between mb-3">
                 <div className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">Deals Lost</div>
                 <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg">
@@ -271,7 +278,7 @@ export default function ReportsPage() {
               <div className="text-sm text-foreground/60 mt-2">Opportunities missed</div>
             </div>
 
-            <div className="bg-card p-6 rounded-xl border border-border hover:shadow-lg transition-shadow">
+            <div className="bg-card p-6 rounded-xl border border-border-2 hover:shadow-lg transition-shadow">
               <div className="flex items-center justify-between mb-3">
                 <div className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">Conversion Rate</div>
                 <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
@@ -296,7 +303,7 @@ export default function ReportsPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-card p-6 rounded-xl border border-border shadow-sm">
+            <div className="bg-card p-6 rounded-xl border border-border-2 shadow-sm">
               <div className="flex items-center gap-3 mb-6">
                 <div className="p-2 bg-primary/10 rounded-lg">
                   <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -322,7 +329,7 @@ export default function ReportsPage() {
               </ResponsiveContainer>
             </div>
 
-            <div className="bg-card p-6 rounded-xl border border-border shadow-sm">
+            <div className="bg-card p-6 rounded-xl border border-border-2 shadow-sm">
               <div className="flex items-center gap-3 mb-6">
                 <div className="p-2 bg-primary/10 rounded-lg">
                   <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -371,7 +378,7 @@ export default function ReportsPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div className="bg-card p-6 rounded-xl border border-border hover:shadow-lg transition-shadow">
+            <div className="bg-card p-6 rounded-xl border border-border-2 hover:shadow-lg transition-shadow">
               <div className="flex items-center justify-between mb-3">
                 <div className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">Total Contacts</div>
                 <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
@@ -394,7 +401,7 @@ export default function ReportsPage() {
               <div className="text-sm text-foreground/60 mt-2">In your database</div>
             </div>
 
-            <div className="bg-card p-6 rounded-xl border border-border hover:shadow-lg transition-shadow">
+            <div className="bg-card p-6 rounded-xl border border-border-2 hover:shadow-lg transition-shadow">
               <div className="flex items-center justify-between mb-3">
                 <div className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">Total Leads</div>
                 <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
@@ -412,7 +419,7 @@ export default function ReportsPage() {
               <div className="text-sm text-foreground/60 mt-2">Active opportunities</div>
             </div>
 
-            <div className="bg-card p-6 rounded-xl border border-border hover:shadow-lg transition-shadow">
+            <div className="bg-card p-6 rounded-xl border border-border-2 hover:shadow-lg transition-shadow">
               <div className="flex items-center justify-between mb-3">
                 <div className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">
                   Contacts This Month
@@ -437,7 +444,7 @@ export default function ReportsPage() {
               <div className="text-sm text-foreground/60 mt-2">New this month</div>
             </div>
 
-            <div className="bg-card p-6 rounded-xl border border-border hover:shadow-lg transition-shadow">
+            <div className="bg-card p-6 rounded-xl border border-border-2 hover:shadow-lg transition-shadow">
               <div className="flex items-center justify-between mb-3">
                 <div className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">Leads This Month</div>
                 <div className="p-2 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
@@ -462,7 +469,7 @@ export default function ReportsPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-card p-6 rounded-xl border border-border shadow-sm">
+            <div className="bg-card p-6 rounded-xl border border-border-2 shadow-sm">
               <div className="flex items-center gap-3 mb-6">
                 <div className="p-2 bg-primary/10 rounded-lg">
                   <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -503,7 +510,7 @@ export default function ReportsPage() {
               </ResponsiveContainer>
             </div>
 
-            <div className="bg-card p-6 rounded-xl border border-border shadow-sm">
+            <div className="bg-card p-6 rounded-xl border border-border-2 shadow-sm">
               <div className="flex items-center gap-3 mb-6">
                 <div className="p-2 bg-primary/10 rounded-lg">
                   <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">

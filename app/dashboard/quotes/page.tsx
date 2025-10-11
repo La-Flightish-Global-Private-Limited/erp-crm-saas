@@ -4,11 +4,18 @@ import { useRouter } from "next/navigation"
 import { getCurrentUser, type User } from "@/lib/auth"
 import { Permission, userHasPermission } from "@/lib/rbac"
 
+
 import { getQuotes, deleteQuote, convertQuoteToOrder, generateMockQuotes, type Quote } from "@/lib/quotes"
 import { DataTable, type Column } from "@/components/ui/data-table"
 import type { Filter } from "@/components/ui/filter-panel"
 import { BulkActions } from "@/components/ui/bulk-actions"
 import Link from "next/link"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 const statusColors: Record<Quote["status"], string> = {
   draft: "bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200",
@@ -276,7 +283,7 @@ export default function QuotesPage() {
             selectedItems.length === 2 ? (
               <button
                 onClick={handleCompare}
-                className="rounded-lg bg-blue-600 dark:bg-blue-500 px-4 py-2 text-white hover:bg-blue-700 dark:hover:bg-blue-600 font-medium text-sm"
+                className="rounded-lg bg-blue-600 dark:bg-blue-500 px-4 py-2 text-white hover:bg-blue-700 dark:hover:bg-blue-600 font-medium text-sm transition-all duration-200"
               >
                 Compare Quotes
               </button>

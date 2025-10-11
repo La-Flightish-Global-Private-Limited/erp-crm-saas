@@ -17,7 +17,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Badge } from "@/components/ui/badge"
 import { showToast } from "@/lib/toast"
 import { sanitizeInput, sanitizeHtml } from "@/lib/sanitize"
-import {
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
   getEmailTemplates,
   createEmailTemplate,
   updateEmailTemplate,
@@ -241,7 +246,7 @@ export default function EmailTemplatesPage() {
             <div>
               <Label>Available Variables</Label>
               <p className="text-sm text-muted-foreground mb-2">Click to insert into email body</p>
-              <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto p-2 border rounded-md">
+              <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto p-2 border-2 rounded-md">
                 {Object.entries(availableVariables).map(([key, description]) => (
                   <Button key={key} size="sm" variant="outline" onClick={() => insertVariable(key)} title={description}>
                     {key}
@@ -285,7 +290,7 @@ export default function EmailTemplatesPage() {
 
               <div>
                 <Label>Body:</Label>
-                <div className="mt-1 p-4 border rounded-md bg-muted/50 whitespace-pre-wrap text-sm">
+                <div className="mt-1 p-4 border-2 rounded-md bg-muted/50 whitespace-pre-wrap text-sm">
                   {previewData.body}
                 </div>
               </div>

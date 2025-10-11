@@ -4,6 +4,7 @@ import type React from "react"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 
+
 import { getCurrentUser } from "@/lib/auth"
 import { getContacts } from "@/lib/crm"
 import { getProducts } from "@/lib/inventory"
@@ -22,6 +23,12 @@ import { getCurrencyConfig, formatCurrency as formatCurrencyUtil } from "@/lib/c
 import { DataTable } from "@/components/ui/data-table"
 import { showToast } from "@/lib/toast"
 import { sanitizeInput } from "@/lib/sanitize"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function OrdersPage() {
   const router = useRouter()
@@ -334,19 +341,19 @@ export default function OrdersPage() {
 
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm font-medium text-foreground/70">Total Orders</div>
             <div className="text-3xl font-bold text-foreground mt-2">{stats.total}</div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm font-medium text-foreground/70">Processing</div>
             <div className="text-3xl font-bold text-foreground mt-2">{stats.processing}</div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm font-medium text-foreground/70">Delivered</div>
             <div className="text-3xl font-bold text-green-600 dark:text-green-400 mt-2">{stats.delivered}</div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm font-medium text-foreground/70">Total Revenue</div>
             <div className="space-y-1 mt-2">
               {Object.entries(stats.revenueByCurrency).map(([currency, amount]) => (
@@ -410,7 +417,7 @@ export default function OrdersPage() {
       {isOrderModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <h2 className="text-xl font-semibold text-foreground">{editingOrder ? "Edit Order" : "Create Order"}</h2>
             </div>
             <form onSubmit={handleOrderSubmit} className="p-6 space-y-4">
@@ -421,7 +428,7 @@ export default function OrdersPage() {
                     required
                     value={formData.customerId || ""}
                     onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="">Select customer</option>
                     {contacts.map((c) => (
@@ -437,7 +444,7 @@ export default function OrdersPage() {
                     required
                     value={formData.status || "draft"}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="draft">Draft</option>
                     <option value="pending">Pending</option>
@@ -457,7 +464,7 @@ export default function OrdersPage() {
                     required
                     value={formData.currency || "USD"}
                     onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     {currencies.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -472,7 +479,7 @@ export default function OrdersPage() {
                     required
                     value={formData.paymentStatus || "unpaid"}
                     onChange={(e) => setFormData({ ...formData, paymentStatus: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="unpaid">Unpaid</option>
                     <option value="partial">Partial</option>
@@ -483,13 +490,13 @@ export default function OrdersPage() {
               </div>
 
               {/* Order Items Section */}
-              <div className="border-t pt-4">
+              <div className="border-2-t pt-4">
                 <h3 className="text-base font-semibold mb-4 text-foreground">Order Items</h3>
                 <div className="grid grid-cols-3 gap-4 mb-4">
                   <select
                     value={formData.productId || ""}
                     onChange={(e) => setFormData({ ...formData, productId: e.target.value })}
-                    className="px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="">Select product</option>
                     {products.map((p) => (
@@ -504,12 +511,12 @@ export default function OrdersPage() {
                     value={formData.quantity || 1}
                     onChange={(e) => setFormData({ ...formData, quantity: Number.parseInt(e.target.value) })}
                     placeholder="Quantity"
-                    className="px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                   <button
                     type="button"
                     onClick={handleAddItem}
-                    className="px-4 py-2 border border-input rounded-lg text-foreground hover:bg-muted"
+                    className="px-4 py-2 border border-2-input rounded-lg text-foreground hover:bg-muted transition-all duration-200"
                   >
                     Add Item
                   </button>
@@ -527,7 +534,7 @@ export default function OrdersPage() {
                         <th className="px-4 py-2 text-left text-xs font-medium text-foreground/70">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody className="divide-y divide-border-2">
                       {orderItems.map((item) => (
                         <tr key={item.id}>
                           <td className="px-4 py-2 text-sm text-foreground">{item.productName}</td>
@@ -566,7 +573,7 @@ export default function OrdersPage() {
                       {formatCurrency(currentTotals.tax, formData.currency || "USD")}
                     </span>
                   </div>
-                  <div className="flex justify-between text-lg font-bold border-t pt-2">
+                  <div className="flex justify-between text-lg font-bold border-2-t pt-2">
                     <span className="text-foreground">Total:</span>
                     <span className="text-foreground">
                       {formatCurrency(currentTotals.total, formData.currency || "USD")}
@@ -579,13 +586,13 @@ export default function OrdersPage() {
                 <button
                   type="button"
                   onClick={() => setIsOrderModalOpen(false)}
-                  className="px-4 py-2 border border-input rounded-lg text-foreground hover:bg-muted"
+                  className="px-4 py-2 border border-2-input rounded-lg text-foreground hover:bg-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   {editingOrder ? "Update" : "Create"}
                 </button>
@@ -599,7 +606,7 @@ export default function OrdersPage() {
       {isViewModalOpen && viewingOrder && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <h2 className="text-xl font-semibold text-foreground">Order Details</h2>
             </div>
             <div className="p-6 space-y-4">
@@ -643,7 +650,7 @@ export default function OrdersPage() {
                       <th className="px-4 py-2 text-left text-xs font-medium text-foreground/70">Total</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-border-2">
                     {viewingOrder.items.map((item) => (
                       <tr key={item.id}>
                         <td className="px-4 py-2 text-sm text-foreground">{item.productName}</td>
@@ -673,7 +680,7 @@ export default function OrdersPage() {
                     {formatCurrency(viewingOrder.tax, viewingOrder.currency || "USD")}
                   </span>
                 </div>
-                <div className="flex justify-between text-lg font-bold border-t pt-2">
+                <div className="flex justify-between text-lg font-bold border-2-t pt-2">
                   <span className="text-foreground">Total:</span>
                   <span className="text-foreground">
                     {formatCurrency(viewingOrder.total, viewingOrder.currency || "USD")}

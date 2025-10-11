@@ -2,6 +2,7 @@
 
 import type React from "react"
 
+
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 
@@ -24,6 +25,12 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Shield, FileText, UserX, Download, Trash2 } from "lucide-react"
 import { showToast } from "@/lib/toast"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function CompliancePage() {
   const router = useRouter()
@@ -110,7 +117,7 @@ export default function CompliancePage() {
         </div>
 
         {/* Tabs */}
-        <div className="border-b border-border">
+        <div className="border-b border-border-2">
           <div className="flex space-x-8">
             {[
               { id: "settings", label: "Compliance Settings", icon: Shield },
@@ -166,7 +173,7 @@ export default function CompliancePage() {
                         gdpr: { ...settings.gdpr, dataRetentionDays: Number.parseInt(e.target.value) },
                       })
                     }
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
 
@@ -263,7 +270,7 @@ export default function CompliancePage() {
                   </div>
 
                   {settings.regulations.hipaa.enabled && (
-                    <div className="ml-6 space-y-3 border-l-2 border-border pl-4">
+                    <div className="ml-6 space-y-3 border-l-2 border-border-2 pl-4">
                       <div className="flex items-center justify-between">
                         <p className="text-sm text-foreground">Encrypt All Communications</p>
                         <input
@@ -315,7 +322,7 @@ export default function CompliancePage() {
                               },
                             })
                           }
-                          className="w-32 px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-32 px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                     </div>
@@ -346,7 +353,7 @@ export default function CompliancePage() {
                   </div>
 
                   {settings.regulations.finra.enabled && (
-                    <div className="ml-6 space-y-3 border-l-2 border-border pl-4">
+                    <div className="ml-6 space-y-3 border-l-2 border-border-2 pl-4">
                       <div className="flex items-center justify-between">
                         <p className="text-sm text-foreground">Record All Communications</p>
                         <input
@@ -381,7 +388,7 @@ export default function CompliancePage() {
                               },
                             })
                           }
-                          className="w-32 px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-32 px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                     </div>
@@ -468,7 +475,7 @@ export default function CompliancePage() {
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
-                    <tr className="border-b border-border">
+                    <tr className="border-b border-border-2">
                       <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Email/Phone</th>
                       <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Type</th>
                       <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Reason</th>
@@ -479,7 +486,7 @@ export default function CompliancePage() {
                   </thead>
                   <tbody>
                     {optOuts.map((record) => (
-                      <tr key={record.id} className="border-b border-border hover:bg-muted/50">
+                      <tr key={record.id} className="border-b border-border-2 hover:bg-muted/50">
                         <td className="py-3 px-4 text-sm text-foreground">{record.email || record.phone}</td>
                         <td className="py-3 px-4">
                           <Badge>{record.optOutType}</Badge>
@@ -509,7 +516,7 @@ export default function CompliancePage() {
             <h2 className="text-lg font-semibold text-foreground mb-4">Compliance Audit Log</h2>
             <div className="space-y-3">
               {auditLogs.map((log) => (
-                <div key={log.id} className="flex items-start justify-between p-4 border border-border rounded-lg">
+                <div key={log.id} className="flex items-start justify-between p-4 border border-border-2 rounded-lg">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
                       <Badge>{log.action.replace(/_/g, " ")}</Badge>
@@ -532,7 +539,7 @@ export default function CompliancePage() {
       {isOptOutModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-md w-full">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <h2 className="text-xl font-semibold text-foreground">Add Opt-Out Record</h2>
             </div>
             <form onSubmit={handleAddOptOut} className="p-6 space-y-4">
@@ -542,7 +549,7 @@ export default function CompliancePage() {
                   required
                   value={optOutForm.optOutType || ""}
                   onChange={(e) => setOptOutForm({ ...optOutForm, optOutType: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 >
                   <option value="">Select type</option>
                   <option value="email">Email</option>
@@ -558,7 +565,7 @@ export default function CompliancePage() {
                   type="email"
                   value={optOutForm.email || ""}
                   onChange={(e) => setOptOutForm({ ...optOutForm, email: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -568,7 +575,7 @@ export default function CompliancePage() {
                   type="tel"
                   value={optOutForm.phone || ""}
                   onChange={(e) => setOptOutForm({ ...optOutForm, phone: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -578,7 +585,7 @@ export default function CompliancePage() {
                   value={optOutForm.reason || ""}
                   onChange={(e) => setOptOutForm({ ...optOutForm, reason: e.target.value })}
                   rows={3}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 

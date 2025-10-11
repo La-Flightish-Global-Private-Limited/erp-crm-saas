@@ -2,12 +2,19 @@
 
 import type React from "react"
 
+
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getCurrentUser, type User } from "@/lib/auth"
 import { Permission, userHasPermission } from "@/lib/rbac"
 
 import { getScoringRules, saveScoringRule, initializeDefaultScoringRules, type LeadScoringRule } from "@/lib/crm"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function LeadScoringPage() {
   const router = useRouter()
@@ -101,16 +108,16 @@ export default function LeadScoringPage() {
         </div>
         <button
           onClick={handleAdd}
-          className="rounded-lg bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 font-medium"
+          className="rounded-lg bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 font-medium transition-all duration-200"
         >
           + Add Rule
         </button>
       </div>
 
-      <div className="rounded-lg border border-border bg-card">
+      <div className="rounded-lg border border-border-2 bg-card">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="border-b border-border bg-muted/50">
+            <thead className="border-b border-border-2 bg-muted/50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Rule Name
@@ -132,7 +139,7 @@ export default function LeadScoringPage() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border-2">
               {rules.map((rule) => (
                 <tr key={rule.id} className="hover:bg-muted/30">
                   <td className="px-6 py-4 text-sm font-medium text-foreground">{rule.name}</td>
@@ -169,7 +176,7 @@ export default function LeadScoringPage() {
 
       {modalVisible && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-card border border-border p-6">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-card border border-border-2 p-6">
             <h3 className="mb-4 text-xl font-bold text-foreground">
               {editingRule ? "Edit Scoring Rule" : "Add Scoring Rule"}
             </h3>
@@ -182,7 +189,7 @@ export default function LeadScoringPage() {
                     required
                     value={formData.name || ""}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -194,7 +201,7 @@ export default function LeadScoringPage() {
                       onChange={(e) =>
                         setFormData({ ...formData, category: e.target.value as LeadScoringRule["category"] })
                       }
-                      className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                      className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                     >
                       <option value="demographic">Demographic</option>
                       <option value="firmographic">Firmographic</option>
@@ -208,7 +215,7 @@ export default function LeadScoringPage() {
                       required
                       value={formData.field || ""}
                       onChange={(e) => setFormData({ ...formData, field: e.target.value })}
-                      className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                      className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                       placeholder="e.g., jobTitle, companySize"
                     />
                   </div>
@@ -222,7 +229,7 @@ export default function LeadScoringPage() {
                       onChange={(e) =>
                         setFormData({ ...formData, operator: e.target.value as LeadScoringRule["operator"] })
                       }
-                      className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                      className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                     >
                       <option value="equals">Equals</option>
                       <option value="contains">Contains</option>
@@ -237,7 +244,7 @@ export default function LeadScoringPage() {
                       required
                       value={formData.value || ""}
                       onChange={(e) => setFormData({ ...formData, value: e.target.value })}
-                      className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                      className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                     />
                   </div>
                 </div>
@@ -250,7 +257,7 @@ export default function LeadScoringPage() {
                     max="100"
                     value={formData.points || 0}
                     onChange={(e) => setFormData({ ...formData, points: Number(e.target.value) })}
-                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                   />
                 </div>
                 <div className="flex items-center gap-2">
@@ -259,7 +266,7 @@ export default function LeadScoringPage() {
                     id="active"
                     checked={formData.active !== false}
                     onChange={(e) => setFormData({ ...formData, active: e.target.checked })}
-                    className="rounded border-border"
+                    className="rounded border-border-2"
                   />
                   <label htmlFor="active" className="text-sm text-foreground">
                     Active
@@ -270,13 +277,13 @@ export default function LeadScoringPage() {
                 <button
                   type="button"
                   onClick={() => setModalVisible(false)}
-                  className="rounded border border-border px-4 py-2 hover:bg-accent text-foreground"
+                  className="rounded border border-border-2 px-4 py-2 hover:bg-accent text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90"
+                  className="rounded bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 transition-all duration-200"
                 >
                   {editingRule ? "Update" : "Add"}
                 </button>

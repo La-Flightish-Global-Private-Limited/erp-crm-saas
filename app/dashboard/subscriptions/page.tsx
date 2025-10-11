@@ -2,6 +2,7 @@
 
 import type React from "react"
 
+
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -20,6 +21,12 @@ import {
 } from "@/lib/subscriptions"
 import { showToast } from "@/lib/toast"
 import { DataTable } from "@/components/ui/data-table"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function SubscriptionsPage() {
   const [activeTab, setActiveTab] = useState<"subscriptions" | "plans">("subscriptions")
@@ -104,30 +111,30 @@ export default function SubscriptionsPage() {
 
         {/* Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <div className="bg-card border border-border rounded-lg p-4">
+          <div className="bg-card border border-border-2 rounded-lg p-4">
             <p className="text-sm text-foreground/70">Total Subscriptions</p>
             <p className="text-2xl font-bold text-foreground mt-1">{metrics.total}</p>
           </div>
-          <div className="bg-card border border-border rounded-lg p-4">
+          <div className="bg-card border border-border-2 rounded-lg p-4">
             <p className="text-sm text-foreground/70">Active</p>
             <p className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">{metrics.active}</p>
           </div>
-          <div className="bg-card border border-border rounded-lg p-4">
+          <div className="bg-card border border-border-2 rounded-lg p-4">
             <p className="text-sm text-foreground/70">Trialing</p>
             <p className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">{metrics.trialing}</p>
           </div>
-          <div className="bg-card border border-border rounded-lg p-4">
+          <div className="bg-card border border-border-2 rounded-lg p-4">
             <p className="text-sm text-foreground/70">Past Due</p>
             <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">{metrics.pastDue}</p>
           </div>
-          <div className="bg-card border border-border rounded-lg p-4">
+          <div className="bg-card border border-border-2 rounded-lg p-4">
             <p className="text-sm text-foreground/70">MRR</p>
             <p className="text-2xl font-bold text-foreground mt-1">${metrics.mrr.toFixed(2)}</p>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="border-b border-border">
+        <div className="border-b border-border-2">
           <div className="flex gap-4">
             <button
               onClick={() => setActiveTab("subscriptions")}
@@ -205,7 +212,7 @@ export default function SubscriptionsPage() {
         {/* Plan Modal */}
         {showPlanModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-card border border-border rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-card border border-border-2 rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
               <h2 className="text-xl font-bold text-foreground mb-4">{editingPlan ? "Edit Plan" : "Create Plan"}</h2>
               <form onSubmit={handleCreatePlan} className="space-y-4">
                 <div>
@@ -234,7 +241,7 @@ export default function SubscriptionsPage() {
                       id="currency"
                       name="currency"
                       defaultValue={editingPlan?.currency || "USD"}
-                      className="w-full px-3 py-2 bg-background border border-input rounded-md text-foreground"
+                      className="w-full px-3 py-2 bg-background border border-2-input rounded-md text-foreground"
                       required
                     >
                       <option value="USD">USD</option>
@@ -250,7 +257,7 @@ export default function SubscriptionsPage() {
                       id="billingInterval"
                       name="billingInterval"
                       defaultValue={editingPlan?.billingInterval || "monthly"}
-                      className="w-full px-3 py-2 bg-background border border-input rounded-md text-foreground"
+                      className="w-full px-3 py-2 bg-background border border-2-input rounded-md text-foreground"
                       required
                     >
                       <option value="monthly">Monthly</option>

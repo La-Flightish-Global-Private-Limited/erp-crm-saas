@@ -2,11 +2,16 @@
 
 import type React from "react"
 
+
 import { useState, useEffect } from "react"
 
 import { useAuth } from "@/lib/auth"
 import { useRouter } from "next/navigation"
-import {
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
   getResourceDemands,
   createResourceDemand,
   calculateResourceCapacity,
@@ -106,7 +111,7 @@ export default function ResourcePlanningPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="bg-card p-6 rounded-xl border border-border hover:shadow-lg transition-shadow">
+          <div className="bg-card p-6 rounded-xl border border-border-2 hover:shadow-lg transition-shadow">
             <div className="flex items-center justify-between mb-3">
               <div className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">Total Demands</div>
               <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
@@ -129,7 +134,7 @@ export default function ResourcePlanningPage() {
             <div className="text-sm text-foreground/60 mt-2">All resource requests</div>
           </div>
 
-          <div className="bg-card p-6 rounded-xl border border-border hover:shadow-lg transition-shadow">
+          <div className="bg-card p-6 rounded-xl border border-border-2 hover:shadow-lg transition-shadow">
             <div className="flex items-center justify-between mb-3">
               <div className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">Pending</div>
               <div className="p-2 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
@@ -152,7 +157,7 @@ export default function ResourcePlanningPage() {
             <div className="text-sm text-foreground/60 mt-2">Awaiting allocation</div>
           </div>
 
-          <div className="bg-card p-6 rounded-xl border border-border hover:shadow-lg transition-shadow">
+          <div className="bg-card p-6 rounded-xl border border-border-2 hover:shadow-lg transition-shadow">
             <div className="flex items-center justify-between mb-3">
               <div className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">Allocated</div>
               <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
@@ -175,7 +180,7 @@ export default function ResourcePlanningPage() {
             <div className="text-sm text-foreground/60 mt-2">Successfully assigned</div>
           </div>
 
-          <div className="bg-card p-6 rounded-xl border border-border hover:shadow-lg transition-shadow">
+          <div className="bg-card p-6 rounded-xl border border-border-2 hover:shadow-lg transition-shadow">
             <div className="flex items-center justify-between mb-3">
               <div className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">Avg Utilization</div>
               <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
@@ -199,7 +204,7 @@ export default function ResourcePlanningPage() {
           </div>
         </div>
 
-        <div className="border-b border-border">
+        <div className="border-b border-border-2">
           <div className="flex space-x-1">
             {(["demands", "capacity", "forecast", "recommendations"] as const).map((tab) => (
               <button
@@ -217,7 +222,7 @@ export default function ResourcePlanningPage() {
           </div>
         </div>
 
-        <div className="bg-card rounded-xl border border-border shadow-sm">
+        <div className="bg-card rounded-xl border border-border-2 shadow-sm">
           {activeTab === "demands" && (
             <div className="p-6">
               <div className="mb-6">
@@ -240,14 +245,14 @@ export default function ResourcePlanningPage() {
                     placeholder="Search demands..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                    className="w-full pl-10 pr-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all"
                   />
                 </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
-                    <tr className="border-b border-border">
+                    <tr className="border-b border-border-2">
                       <th className="text-left py-4 px-4 text-sm font-semibold text-foreground">Lead</th>
                       <th className="text-left py-4 px-4 text-sm font-semibold text-foreground">Resource</th>
                       <th className="text-left py-4 px-4 text-sm font-semibold text-foreground">Type</th>
@@ -261,7 +266,7 @@ export default function ResourcePlanningPage() {
                   </thead>
                   <tbody>
                     {filteredDemands.map((demand) => (
-                      <tr key={demand.id} className="border-b border-border hover:bg-accent/50 transition-colors">
+                      <tr key={demand.id} className="border-b border-border-2 hover:bg-accent/50 transition-colors">
                         <td className="py-4 px-4 text-sm text-foreground font-medium">{demand.leadName}</td>
                         <td className="py-4 px-4 text-sm text-foreground">{demand.resourceName}</td>
                         <td className="py-4 px-4 text-sm text-foreground/70 capitalize">
@@ -328,13 +333,13 @@ export default function ResourcePlanningPage() {
                   type="date"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
-                  className="px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  className="px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all"
                 />
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
-                    <tr className="border-b border-border">
+                    <tr className="border-b border-border-2">
                       <th className="text-left py-4 px-4 text-sm font-semibold text-foreground">Resource</th>
                       <th className="text-left py-4 px-4 text-sm font-semibold text-foreground">Type</th>
                       <th className="text-left py-4 px-4 text-sm font-semibold text-foreground">Total Capacity</th>
@@ -345,7 +350,7 @@ export default function ResourcePlanningPage() {
                   </thead>
                   <tbody>
                     {capacity.map((cap) => (
-                      <tr key={cap.id} className="border-b border-border hover:bg-accent/50 transition-colors">
+                      <tr key={cap.id} className="border-b border-border-2 hover:bg-accent/50 transition-colors">
                         <td className="py-4 px-4 text-sm text-foreground font-medium">{cap.resourceName}</td>
                         <td className="py-4 px-4 text-sm text-foreground/70 capitalize">
                           {cap.resourceType.replace("_", " ")}
@@ -386,7 +391,7 @@ export default function ResourcePlanningPage() {
                 {["tour_package", "vehicle", "guide", "accommodation", "equipment"].map((type) => {
                   const typeForecast = forecasts.filter((f) => f.resourceType === type).slice(0, 7)
                   return (
-                    <div key={type} className="border-b border-border pb-8 last:border-0">
+                    <div key={type} className="border-b border-border pb-8 last:border-2-0">
                       <h3 className="text-xl font-semibold text-foreground mb-4 capitalize flex items-center gap-2">
                         <div className="p-2 bg-primary/10 rounded-lg">
                           <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -403,7 +408,7 @@ export default function ResourcePlanningPage() {
                       <div className="overflow-x-auto">
                         <table className="w-full">
                           <thead>
-                            <tr className="border-b border-border">
+                            <tr className="border-b border-border-2">
                               <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">Date</th>
                               <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">
                                 Predicted Demand
@@ -417,7 +422,7 @@ export default function ResourcePlanningPage() {
                           </thead>
                           <tbody>
                             {typeForecast.map((forecast, idx) => (
-                              <tr key={idx} className="border-b border-border hover:bg-accent/50 transition-colors">
+                              <tr key={idx} className="border-b border-border-2 hover:bg-accent/50 transition-colors">
                                 <td className="py-3 px-4 text-sm text-foreground">{forecast.date}</td>
                                 <td className="py-3 px-4 text-sm text-foreground font-semibold">
                                   {forecast.predictedDemand}
@@ -450,7 +455,7 @@ export default function ResourcePlanningPage() {
             <div className="p-6">
               <div className="space-y-4">
                 {recommendations.map((rec, idx) => (
-                  <div key={idx} className="p-6 border border-border rounded-xl bg-card hover:shadow-lg transition-all">
+                  <div key={idx} className="p-6 border border-border-2 rounded-xl bg-card hover:shadow-lg transition-all">
                     <div className="flex justify-between items-start">
                       <div className="flex-1">
                         <div className="flex items-center gap-3 mb-2">
@@ -506,7 +511,7 @@ export default function ResourcePlanningPage() {
       {/* Create Demand Modal */}
       {showDemandModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-card rounded-xl p-8 w-full max-w-md max-h-[90vh] overflow-y-auto border border-border shadow-2xl">
+          <div className="bg-card rounded-xl p-8 w-full max-w-md max-h-[90vh] overflow-y-auto border border-border-2 shadow-2xl">
             <div className="flex items-center gap-3 mb-6">
               <div className="p-2 bg-primary/10 rounded-lg">
                 <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -522,7 +527,7 @@ export default function ResourcePlanningPage() {
                   type="text"
                   name="leadId"
                   required
-                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all"
                 />
               </div>
               <div>
@@ -531,7 +536,7 @@ export default function ResourcePlanningPage() {
                   type="text"
                   name="leadName"
                   required
-                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all"
                 />
               </div>
               <div>
@@ -539,7 +544,7 @@ export default function ResourcePlanningPage() {
                 <select
                   name="resourceType"
                   required
-                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all"
                 >
                   <option value="tour_package">Tour Package</option>
                   <option value="vehicle">Vehicle</option>
@@ -554,7 +559,7 @@ export default function ResourcePlanningPage() {
                   type="text"
                   name="resourceId"
                   required
-                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all"
                 />
               </div>
               <div>
@@ -563,7 +568,7 @@ export default function ResourcePlanningPage() {
                   type="text"
                   name="resourceName"
                   required
-                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all"
                 />
               </div>
               <div>
@@ -573,7 +578,7 @@ export default function ResourcePlanningPage() {
                   name="quantity"
                   required
                   min="1"
-                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all"
                 />
               </div>
               <div>
@@ -582,7 +587,7 @@ export default function ResourcePlanningPage() {
                   type="date"
                   name="requestedDate"
                   required
-                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all"
                 />
               </div>
               <div>
@@ -590,7 +595,7 @@ export default function ResourcePlanningPage() {
                 <select
                   name="priority"
                   required
-                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all"
                 >
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
@@ -606,7 +611,7 @@ export default function ResourcePlanningPage() {
                   required
                   min="0"
                   step="0.01"
-                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all"
                 />
               </div>
               <div>
@@ -614,7 +619,7 @@ export default function ResourcePlanningPage() {
                 <textarea
                   name="notes"
                   rows={3}
-                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
+                  className="w-full px-4 py-3 border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary focus:border-2-transparent transition-all resize-none"
                 />
               </div>
               <div className="flex space-x-3 pt-4">
@@ -627,7 +632,7 @@ export default function ResourcePlanningPage() {
                 <button
                   type="button"
                   onClick={() => setShowDemandModal(false)}
-                  className="flex-1 px-4 py-3 border border-border text-foreground rounded-lg hover:bg-accent font-semibold transition-colors"
+                  className="flex-1 px-4 py-3 border border-border-2 text-foreground rounded-lg hover:bg-accent font-semibold transition-colors"
                 >
                   Cancel
                 </button>

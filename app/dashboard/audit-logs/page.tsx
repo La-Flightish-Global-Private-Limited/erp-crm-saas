@@ -4,6 +4,13 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { getCurrentUser, type User } from "@/lib/auth"
 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
+
 interface AuditLog {
   id: string
   timestamp: string
@@ -192,14 +199,14 @@ export default function AuditLogsPage() {
         </div>
         <button
           onClick={exportLogs}
-          className="px-4 py-2 border border-border rounded-lg hover:bg-muted text-foreground"
+          className="px-4 py-2 border border-border-2 rounded-lg hover:bg-muted text-foreground transition-all duration-200"
         >
           Export CSV
         </button>
       </div>
 
       {/* Filters */}
-      <div className="bg-card border border-border rounded-lg p-4">
+      <div className="bg-card border border-border-2 rounded-lg p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1 text-foreground">Search</label>
@@ -208,7 +215,7 @@ export default function AuditLogsPage() {
               value={filters.search}
               onChange={(e) => setFilters({ ...filters, search: e.target.value })}
               placeholder="Search logs..."
-              className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+              className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
             />
           </div>
           <div>
@@ -216,7 +223,7 @@ export default function AuditLogsPage() {
             <select
               value={filters.action}
               onChange={(e) => setFilters({ ...filters, action: e.target.value })}
-              className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+              className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
             >
               <option value="">All Actions</option>
               <option value="CREATE">Create</option>
@@ -231,7 +238,7 @@ export default function AuditLogsPage() {
             <select
               value={filters.resource}
               onChange={(e) => setFilters({ ...filters, resource: e.target.value })}
-              className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+              className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
             >
               <option value="">All Resources</option>
               <option value="Contact">Contact</option>
@@ -246,7 +253,7 @@ export default function AuditLogsPage() {
             <select
               value={filters.severity}
               onChange={(e) => setFilters({ ...filters, severity: e.target.value })}
-              className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+              className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
             >
               <option value="">All Severities</option>
               <option value="low">Low</option>
@@ -261,7 +268,7 @@ export default function AuditLogsPage() {
               type="date"
               value={filters.dateFrom}
               onChange={(e) => setFilters({ ...filters, dateFrom: e.target.value })}
-              className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+              className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
             />
           </div>
           <div>
@@ -270,7 +277,7 @@ export default function AuditLogsPage() {
               type="date"
               value={filters.dateTo}
               onChange={(e) => setFilters({ ...filters, dateTo: e.target.value })}
-              className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+              className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
             />
           </div>
         </div>
@@ -284,7 +291,7 @@ export default function AuditLogsPage() {
               dateTo: "",
               search: "",
             })}
-            className="px-3 py-1 text-sm border border-border rounded hover:bg-muted text-foreground"
+            className="px-3 py-1 text-sm border border-border-2 rounded hover:bg-muted text-foreground"
           >
             Clear Filters
           </button>
@@ -295,7 +302,7 @@ export default function AuditLogsPage() {
       </div>
 
       {/* Logs Table */}
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
+      <div className="bg-card border border-border-2 rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-muted">
@@ -309,7 +316,7 @@ export default function AuditLogsPage() {
                 <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">IP</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border-2">
               {filteredLogs.map((log) => (
                 <tr key={log.id} className="hover:bg-muted/50">
                   <td className="px-4 py-3 text-sm text-foreground">

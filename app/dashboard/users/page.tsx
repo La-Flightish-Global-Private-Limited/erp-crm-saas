@@ -40,7 +40,12 @@ import { useRouter } from "next/navigation"
 import { getCurrentUser, getTenantUsers, updateUserRole, type User } from "@/lib/auth"
 import { getRoles, type Role } from "@/lib/rbac"
 import { showToast } from "@/lib/toast"
-import { 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+import {
   Users, 
   UserPlus, 
   Shield, 
@@ -126,12 +131,8 @@ export default function UsersPage() {
   const [viewingUser, setViewingUser] = useState<UserProfile | null>(null)
   
   // Filter and search states
-  const [filters, setFilters] = useState<UserFilters>({
-    search: '',
-    role: 'all',
-    status: 'all',
-    department: 'all'
-  })
+  const [filters, setFilters] = useState<FilterValues>({})
+  const [sortConfig, setSortConfig] = useState<SortConfig | null>(null)
   
   // Form data for user creation/editing
   const [formData, setFormData] = useState({
@@ -208,32 +209,22 @@ export default function UsersPage() {
     }
   }
 
-  // Professional filtering system
+  // Professional filtering and sorting system
   useEffect(() => {
-    let filtered = users
-    
-    if (filters.search) {
-      filtered = filtered.filter(user => 
-        user.name.toLowerCase().includes(filters.search.toLowerCase()) ||
-        user.email.toLowerCase().includes(filters.search.toLowerCase()) ||
-        user.department?.toLowerCase().includes(filters.search.toLowerCase())
-      )
+    // Apply filters
+    let filtered = applyFilters(
+      users,
+      filters,
+      ["name", "email", "department", "jobTitle", "location"]
+    )
+
+    // Apply sorting
+    if (sortConfig) {
+      filtered = sortData(filtered, sortConfig)
     }
-    
-    if (filters.role !== 'all') {
-      filtered = filtered.filter(user => user.role === filters.role)
-    }
-    
-    if (filters.status !== 'all') {
-      filtered = filtered.filter(user => user.status === filters.status)
-    }
-    
-    if (filters.department !== 'all') {
-      filtered = filtered.filter(user => user.department === filters.department)
-    }
-    
+
     setFilteredUsers(filtered)
-  }, [users, filters])
+  }, [users, filters, sortConfig])
 
   // Professional user operations
   const handleAddUser = () => {
@@ -447,7 +438,7 @@ export default function UsersPage() {
         <div className="flex items-center gap-3">
           <button
             onClick={handleExport}
-            className="flex items-center gap-2 px-4 py-2 border border-input rounded-lg hover:bg-muted transition-colors"
+            className="flex items-center gap-2 px-4 py-2 border-2 border-2-input rounded-lg hover:bg-muted transition-colors"
           >
             <Download className="w-4 h-4" />
             Export
@@ -464,7 +455,7 @@ export default function UsersPage() {
 
       {/* Professional Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-card p-6 rounded-lg border border-border">
+        <div className="bg-card p-6 rounded-lg border-2 border-2-border-2">
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-medium text-muted-foreground">Total Users</div>
             <Users className="w-5 h-5 text-primary" />
@@ -472,7 +463,7 @@ export default function UsersPage() {
           <div className="text-3xl font-bold text-foreground">{users.length}</div>
         </div>
         
-        <div className="bg-card p-6 rounded-lg border border-border">
+        <div className="bg-card p-6 rounded-lg border-2 border-2-border-2">
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-medium text-muted-foreground">Active Users</div>
             <Activity className="w-5 h-5 text-green-500" />
@@ -482,7 +473,7 @@ export default function UsersPage() {
           </div>
         </div>
         
-        <div className="bg-card p-6 rounded-lg border border-border">
+        <div className="bg-card p-6 rounded-lg border-2 border-2-border-2">
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-medium text-muted-foreground">Admins</div>
             <Shield className="w-5 h-5 text-blue-500" />
@@ -492,7 +483,7 @@ export default function UsersPage() {
           </div>
         </div>
         
-        <div className="bg-card p-6 rounded-lg border border-border">
+        <div className="bg-card p-6 rounded-lg border-2 border-2-border-2">
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-medium text-muted-foreground">2FA Enabled</div>
             <Lock className="w-5 h-5 text-purple-500" />
@@ -503,52 +494,45 @@ export default function UsersPage() {
         </div>
       </div>
 
-      {/* Professional Filters */}
-      <div className="bg-card p-6 rounded-lg border border-border">
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex-1 min-w-64">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Search users by name, email, or department..."
-                value={filters.search}
-                onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-                className="w-full pl-10 pr-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-            </div>
-          </div>
-          
-          <select
-            value={filters.role}
-            onChange={(e) => setFilters({ ...filters, role: e.target.value })}
-            className="px-3 py-2 border border-input rounded-lg bg-background text-foreground"
-          >
-            <option value="all">All Roles</option>
-            {roles.map(role => (
-              <option key={role} value={role}>
-                {role.charAt(0).toUpperCase() + role.slice(1)}
-              </option>
-            ))}
-          </select>
-          
-          <select
-            value={filters.status}
-            onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-            className="px-3 py-2 border border-input rounded-lg bg-background text-foreground"
-          >
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-            <option value="suspended">Suspended</option>
-            <option value="pending">Pending</option>
-          </select>
-        </div>
+      {/* Comprehensive Filters */}
+      <AdvancedFilters
+        fields={[
+          { key: "role", label: "Role", type: "select", options: roles },
+          { key: "status", label: "Status", type: "select", options: ["active", "inactive", "suspended", "pending"] },
+          { key: "department", label: "Department", type: "select", options: ["Engineering", "Sales", "Marketing", "HR", "Finance", "Operations"] },
+          { key: "twoFactorEnabled", label: "2FA Status", type: "select", options: ["true", "false"] },
+          { key: "location", label: "Location", type: "text", placeholder: "Filter by location" },
+          { key: "created", label: "Created Date", type: "daterange" },
+          { key: "lastLogin", label: "Last Login", type: "daterange" },
+        ]}
+        values={filters}
+        onChange={setFilters}
+        onClear={() => setFilters({})}
+        searchPlaceholder="Search users by name, email, department, job title..."
+      />
+
+      {/* Sort and View Controls */}
+      <div className="flex justify-end">
+        <DataViewControls
+          view="list"
+          onViewChange={() => {}}
+          sortConfig={sortConfig}
+          onSortChange={setSortConfig}
+          sortOptions={[
+            { key: "name", label: "Name" },
+            { key: "email", label: "Email" },
+            { key: "role", label: "Role" },
+            { key: "department", label: "Department" },
+            { key: "status", label: "Status" },
+            { key: "lastLogin", label: "Last Login" },
+            { key: "createdAt", label: "Created Date" },
+          ]}
+        />
       </div>
 
       {/* Bulk Actions */}
       {selectedUsers.length > 0 && (
-        <div className="bg-primary/10 border border-primary/20 rounded-lg p-4">
+        <div className="bg-primary/10 border-2 border-2-primary/20 rounded-lg p-4">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-foreground">
               {selectedUsers.length} user(s) selected
@@ -578,7 +562,7 @@ export default function UsersPage() {
       )}
 
       {/* Professional Users Table */}
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
+      <div className="bg-card border-2 border-2-border-2 rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-muted">
@@ -617,7 +601,7 @@ export default function UsersPage() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border-2">
               {filteredUsers.map((user) => (
                 <tr key={user.id} className="hover:bg-muted/50 transition-colors">
                   <td className="px-6 py-4">
@@ -735,15 +719,13 @@ export default function UsersPage() {
       </div>
 
       {/* User Creation/Edit Modal */}
-      {isUserModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-border">
-              <h2 className="text-xl font-semibold text-foreground">
-                {editingUser ? 'Edit User' : 'Add New User'}
-              </h2>
-            </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-6">
+      <Modal
+        isOpen={isUserModalOpen}
+        onClose={() => setIsUserModalOpen(false)}
+        title={editingUser ? 'Edit User' : 'Add New User'}
+        size="2xl"
+      >
+        <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-2">Full Name *</label>
@@ -752,7 +734,7 @@ export default function UsersPage() {
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border-2 border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     placeholder="John Doe"
                   />
                 </div>
@@ -763,7 +745,7 @@ export default function UsersPage() {
                     required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border-2 border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     placeholder="john@company.com"
                     disabled={!!editingUser}
                   />
@@ -774,7 +756,7 @@ export default function UsersPage() {
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border-2 border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     placeholder="+1 (555) 123-4567"
                   />
                 </div>
@@ -783,7 +765,7 @@ export default function UsersPage() {
                   <select
                     value={formData.department}
                     onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border-2 border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     <option value="">Select Department</option>
                     <option value="Engineering">Engineering</option>
@@ -800,7 +782,7 @@ export default function UsersPage() {
                     type="text"
                     value={formData.jobTitle}
                     onChange={(e) => setFormData({ ...formData, jobTitle: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border-2 border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     placeholder="Software Developer"
                   />
                 </div>
@@ -810,7 +792,7 @@ export default function UsersPage() {
                     required
                     value={formData.role}
                     onChange={(e) => setFormData({ ...formData, role: e.target.value as Role })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border-2 border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     {roles.map((role) => (
                       <option key={role} value={role}>
@@ -824,7 +806,7 @@ export default function UsersPage() {
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value as UserProfile['status'] })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border-2 border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
@@ -838,7 +820,7 @@ export default function UsersPage() {
                     type="text"
                     value={formData.location}
                     onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border-2 border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     placeholder="New York, NY"
                   />
                 </div>
@@ -857,35 +839,34 @@ export default function UsersPage() {
                 </label>
               </div>
               
-              <div className="flex justify-end space-x-3 pt-6 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setIsUserModalOpen(false)}
-                  className="px-6 py-2 border border-input rounded-lg text-foreground hover:bg-muted transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50"
-                >
-                  {isLoading ? 'Saving...' : editingUser ? 'Update User' : 'Create User'}
-                </button>
-              </div>
-            </form>
+          <div className="flex justify-end space-x-3 pt-6 border-2-t-2 border-2-border-2">
+            <button
+              type="button"
+              onClick={() => setIsUserModalOpen(false)}
+              className="px-6 py-2 border-2 border-input rounded-lg text-foreground hover:bg-muted transition-all duration-200"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200 disabled:opacity-50"
+            >
+              {isLoading ? 'Saving...' : editingUser ? 'Update User' : 'Create User'}
+            </button>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
 
       {/* User Profile Modal */}
-      {isProfileModalOpen && viewingUser && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-border">
-              <h2 className="text-xl font-semibold text-foreground">User Profile</h2>
-            </div>
-            <div className="p-6 space-y-6">
+      {viewingUser && (
+        <Modal
+          isOpen={isProfileModalOpen}
+          onClose={() => setIsProfileModalOpen(false)}
+          title="User Profile"
+          size="2xl"
+        >
+          <div className="space-y-6">
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
                   <span className="text-2xl font-bold text-primary">
@@ -951,34 +932,32 @@ export default function UsersPage() {
                 </div>
               </div>
               
-              <div className="flex justify-end pt-6 border-t border-border">
-                <button
-                  onClick={() => setIsProfileModalOpen(false)}
-                  className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
+          <div className="flex justify-end pt-6 border-2-t-2 border-2-border-2">
+            <button
+              onClick={() => setIsProfileModalOpen(false)}
+              className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
+            >
+              Close
+            </button>
           </div>
-        </div>
+          </div>
+        </Modal>
       )}
 
       {/* User Activity Modal */}
-      {isActivityModalOpen && viewingUser && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-border">
-              <h2 className="text-xl font-semibold text-foreground">
-                Activity Log - {viewingUser.name}
-              </h2>
-            </div>
-            <div className="p-6">
+      {viewingUser && (
+        <Modal
+          isOpen={isActivityModalOpen}
+          onClose={() => setIsActivityModalOpen(false)}
+          title={`Activity Log - ${viewingUser.name}`}
+          size="2xl"
+        >
+          <div>
               <div className="space-y-4">
                 {userActivities
                   .filter(activity => activity.userId === viewingUser.id)
                   .map(activity => (
-                    <div key={activity.id} className="flex items-start gap-4 p-4 border border-border rounded-lg">
+                    <div key={activity.id} className="flex items-start gap-4 p-4 border-2 border-2-border-2 rounded-lg">
                       <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
                         <Activity className="w-4 h-4 text-primary" />
                       </div>
@@ -999,17 +978,16 @@ export default function UsersPage() {
                 }
               </div>
               
-              <div className="flex justify-end pt-6 border-t border-border mt-6">
-                <button
-                  onClick={() => setIsActivityModalOpen(false)}
-                  className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
+          <div className="flex justify-end pt-6 border-2-t-2 border-2-border-2 mt-6">
+            <button
+              onClick={() => setIsActivityModalOpen(false)}
+              className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
+            >
+              Close
+            </button>
           </div>
-        </div>
+          </div>
+        </Modal>
       )}
     </div>
   )

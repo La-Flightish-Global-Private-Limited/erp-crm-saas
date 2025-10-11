@@ -22,12 +22,18 @@
 
 import { useState, useMemo } from "react"
 
+
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select } from "@/components/ui/select"
 import { DataTable } from "@/components/ui/data-table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 import {
   getSpendAnalyticsSummary,
   getSpendByVendor,
@@ -129,7 +135,7 @@ export default function SpendAnalysisPage() {
         </div>
 
         {/* Date Range Filter */}
-        <div className="bg-card border border-border rounded-lg p-4">
+        <div className="bg-card border border-border-2 rounded-lg p-4">
           <div className="flex items-end gap-4">
             <div className="flex-1">
               <Label htmlFor="startDate">Start Date</Label>
@@ -172,7 +178,7 @@ export default function SpendAnalysisPage() {
 
         {/* Summary Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-card border border-border rounded-lg p-6">
+          <div className="bg-card border border-border-2 rounded-lg p-6">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-medium text-foreground/70">Total Spend</p>
               <DollarSign className="w-5 h-5 text-blue-600" />
@@ -185,7 +191,7 @@ export default function SpendAnalysisPage() {
             )}
           </div>
 
-          <div className="bg-card border border-border rounded-lg p-6">
+          <div className="bg-card border border-border-2 rounded-lg p-6">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-medium text-foreground/70">Purchase Orders</p>
               <ShoppingCart className="w-5 h-5 text-green-600" />
@@ -196,7 +202,7 @@ export default function SpendAnalysisPage() {
             </p>
           </div>
 
-          <div className="bg-card border border-border rounded-lg p-6">
+          <div className="bg-card border border-border-2 rounded-lg p-6">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-medium text-foreground/70">Active Vendors</p>
               <Building2 className="w-5 h-5 text-purple-600" />
@@ -209,7 +215,7 @@ export default function SpendAnalysisPage() {
             )}
           </div>
 
-          <div className="bg-card border border-border rounded-lg p-6">
+          <div className="bg-card border border-border-2 rounded-lg p-6">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-medium text-foreground/70">Potential Savings</p>
               <Target className="w-5 h-5 text-orange-600" />
@@ -230,27 +236,27 @@ export default function SpendAnalysisPage() {
           </TabsList>
 
           <TabsContent value="vendors" className="space-y-4">
-            <div className="bg-card border border-border rounded-lg p-6">
+            <div className="bg-card border border-border-2 rounded-lg p-6">
               <h2 className="text-xl font-semibold text-foreground mb-4">Spend by Vendor</h2>
               <DataTable columns={vendorColumns} data={vendorTableData} />
             </div>
           </TabsContent>
 
           <TabsContent value="categories" className="space-y-4">
-            <div className="bg-card border border-border rounded-lg p-6">
+            <div className="bg-card border border-border-2 rounded-lg p-6">
               <h2 className="text-xl font-semibold text-foreground mb-4">Spend by Category</h2>
               <DataTable columns={categoryColumns} data={categoryTableData} />
             </div>
           </TabsContent>
 
           <TabsContent value="trends" className="space-y-4">
-            <div className="bg-card border border-border rounded-lg p-6">
+            <div className="bg-card border border-border-2 rounded-lg p-6">
               <h2 className="text-xl font-semibold text-foreground mb-4">Spending Trends</h2>
               <div className="space-y-4">
                 {spendTrends.map((trend) => (
                   <div
                     key={trend.period}
-                    className="flex items-center justify-between p-4 border border-border rounded"
+                    className="flex items-center justify-between p-4 border border-border-2 rounded"
                   >
                     <div className="flex items-center gap-4">
                       <Calendar className="w-5 h-5 text-foreground/60" />
@@ -270,11 +276,11 @@ export default function SpendAnalysisPage() {
           </TabsContent>
 
           <TabsContent value="performance" className="space-y-4">
-            <div className="bg-card border border-border rounded-lg p-6">
+            <div className="bg-card border border-border-2 rounded-lg p-6">
               <h2 className="text-xl font-semibold text-foreground mb-4">Vendor Performance Metrics</h2>
               <div className="space-y-4">
                 {vendorMetrics.slice(0, 10).map((metric) => (
-                  <div key={metric.vendorId} className="p-4 border border-border rounded">
+                  <div key={metric.vendorId} className="p-4 border border-border-2 rounded">
                     <div className="flex items-center justify-between mb-3">
                       <h3 className="font-semibold text-foreground">{metric.vendorName}</h3>
                       <span
@@ -314,11 +320,11 @@ export default function SpendAnalysisPage() {
           </TabsContent>
 
           <TabsContent value="savings" className="space-y-4">
-            <div className="bg-card border border-border rounded-lg p-6">
+            <div className="bg-card border border-border-2 rounded-lg p-6">
               <h2 className="text-xl font-semibold text-foreground mb-4">Cost Savings Opportunities</h2>
               <div className="space-y-4">
                 {savingsOpportunities.map((opp) => (
-                  <div key={opp.id} className="p-4 border border-border rounded">
+                  <div key={opp.id} className="p-4 border border-border-2 rounded">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-start gap-3">
                         <AlertCircle className="w-5 h-5 text-orange-600 mt-0.5" />
@@ -336,7 +342,7 @@ export default function SpendAnalysisPage() {
                         <p className="text-xs text-foreground/60">potential savings</p>
                       </div>
                     </div>
-                    <div className="mt-3 pt-3 border-t border-border">
+                    <div className="mt-3 pt-3 border-t border-border-2">
                       <p className="text-sm text-foreground/70">Affected vendors: {opp.affectedVendors.join(", ")}</p>
                     </div>
                   </div>

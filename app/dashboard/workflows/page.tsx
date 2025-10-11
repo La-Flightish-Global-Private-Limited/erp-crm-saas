@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { getCurrentUser } from "@/lib/auth"
 import {
+
   getWorkflows,
   saveWorkflow,
   deleteWorkflow,
@@ -28,6 +29,12 @@ import { WorkflowExecutionMonitor } from "@/components/workflows/workflow-execut
 import { WorkflowTriggerSimulator } from "@/components/workflows/workflow-trigger-simulator"
 import { WorkflowPerformanceOptimizer } from "@/components/workflows/workflow-performance-optimizer"
 import { WorkflowMarketplace } from "@/components/workflows/workflow-marketplace"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function WorkflowsPage() {
   const [user, setUser] = useState(getCurrentUser())
@@ -215,7 +222,7 @@ export default function WorkflowsPage() {
           <p className="text-foreground/70 text-lg">Build, monitor, and optimize automated workflows with visual tools</p>
         </div>
 
-        <div className="flex gap-1 mb-8 border-b border-border overflow-x-auto">
+        <div className="flex gap-1 mb-8 border-b border-border-2 overflow-x-auto">
           <button
             onClick={() => setActiveTab("workflows")}
             className={`px-6 py-3 font-semibold transition-colors whitespace-nowrap ${
@@ -345,7 +352,7 @@ export default function WorkflowsPage() {
 
             <div className="space-y-4">
               {workflows.length === 0 ? (
-                <div className="bg-card rounded-xl border border-border p-16 text-center">
+                <div className="bg-card rounded-xl border border-border-2 p-16 text-center">
                   <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
                     <svg className="w-8 h-8 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -367,7 +374,7 @@ export default function WorkflowsPage() {
                 </div>
               ) : (
                 workflows.map((workflow) => (
-                  <div key={workflow.id} className="bg-card rounded-xl border border-border p-6 hover:shadow-lg transition-all">
+                  <div key={workflow.id} className="bg-card rounded-xl border border-border-2 p-6 hover:shadow-lg transition-all">
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex-1">
                         <div className="flex items-center gap-3 mb-3">
@@ -417,13 +424,13 @@ export default function WorkflowsPage() {
                         <div className="flex gap-2 ml-4">
                           <button
                             onClick={() => handleTestWorkflow(workflow)}
-                            className="px-4 py-2 text-sm border border-border text-foreground rounded-lg hover:bg-accent font-semibold transition-colors"
+                            className="px-4 py-2 text-sm border border-border-2 text-foreground rounded-lg hover:bg-accent font-semibold transition-colors"
                           >
                             Test
                           </button>
                           <button
                             onClick={() => handleToggleWorkflow(workflow)}
-                            className="px-4 py-2 text-sm border border-border text-foreground rounded-lg hover:bg-accent font-semibold transition-colors"
+                            className="px-4 py-2 text-sm border border-border-2 text-foreground rounded-lg hover:bg-accent font-semibold transition-colors"
                           >
                             {workflow.enabled ? "Disable" : "Enable"}
                           </button>
@@ -434,13 +441,13 @@ export default function WorkflowsPage() {
                               setUseVisualBuilder(false)
                               setShowWorkflowModal(true)
                             }}
-                            className="px-4 py-2 text-sm border border-border text-foreground rounded-lg hover:bg-accent font-semibold transition-colors"
+                            className="px-4 py-2 text-sm border border-border-2 text-foreground rounded-lg hover:bg-accent font-semibold transition-colors"
                           >
                             Edit
                           </button>
                           <button
                             onClick={() => handleDeleteWorkflow(workflow.id)}
-                            className="px-4 py-2 text-sm border border-destructive text-destructive rounded-lg hover:bg-destructive/10 font-semibold transition-colors"
+                            className="px-4 py-2 text-sm border border-2-destructive text-destructive rounded-lg hover:bg-destructive/10 font-semibold transition-colors"
                           >
                             Delete
                           </button>
@@ -477,7 +484,7 @@ export default function WorkflowsPage() {
 
             <div className="space-y-4">
               {routingRules.length === 0 ? (
-                <div className="bg-card rounded-xl border border-border p-16 text-center">
+                <div className="bg-card rounded-xl border border-border-2 p-16 text-center">
                   <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
                     <svg className="w-8 h-8 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
@@ -499,7 +506,7 @@ export default function WorkflowsPage() {
                 </div>
               ) : (
                 routingRules.map((rule) => (
-                  <div key={rule.id} className="bg-card rounded-xl border border-border p-6 hover:shadow-lg transition-all">
+                  <div key={rule.id} className="bg-card rounded-xl border border-border-2 p-6 hover:shadow-lg transition-all">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <div className="flex items-center gap-3 mb-3">
@@ -548,7 +555,7 @@ export default function WorkflowsPage() {
                         <div className="flex gap-2 ml-4">
                           <button
                             onClick={() => handleToggleRoutingRule(rule)}
-                            className="px-4 py-2 text-sm border border-border text-foreground rounded-lg hover:bg-accent font-semibold transition-colors"
+                            className="px-4 py-2 text-sm border border-border-2 text-foreground rounded-lg hover:bg-accent font-semibold transition-colors"
                           >
                             {rule.enabled ? "Disable" : "Enable"}
                           </button>
@@ -557,13 +564,13 @@ export default function WorkflowsPage() {
                               setEditingRule(rule)
                               setShowRoutingModal(true)
                             }}
-                            className="px-4 py-2 text-sm border border-border text-foreground rounded-lg hover:bg-accent font-semibold transition-colors"
+                            className="px-4 py-2 text-sm border border-border-2 text-foreground rounded-lg hover:bg-accent font-semibold transition-colors"
                           >
                             Edit
                           </button>
                           <button
                             onClick={() => handleDeleteRoutingRule(rule.id)}
-                            className="px-4 py-2 text-sm border border-destructive text-destructive rounded-lg hover:bg-destructive/10 font-semibold transition-colors"
+                            className="px-4 py-2 text-sm border border-2-destructive text-destructive rounded-lg hover:bg-destructive/10 font-semibold transition-colors"
                           >
                             Delete
                           </button>
@@ -579,8 +586,8 @@ export default function WorkflowsPage() {
 
         {showWorkflowModal && editingWorkflow && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-card rounded-xl w-full max-w-6xl max-h-[90vh] overflow-y-auto shadow-2xl border border-border">
-              <div className="p-6 border-b border-border sticky top-0 bg-card z-10">
+            <div className="bg-card rounded-xl w-full max-w-6xl max-h-[90vh] overflow-y-auto shadow-2xl border border-border-2">
+              <div className="p-6 border-b border-border-2 sticky top-0 bg-card z-10">
                 <h2 className="text-2xl font-bold text-foreground">{editingWorkflow.name || "New Workflow"}</h2>
               </div>
               <div className="p-6 space-y-6">
@@ -589,14 +596,14 @@ export default function WorkflowsPage() {
                   placeholder="Workflow Name"
                   value={editingWorkflow.name}
                   onChange={(e) => setEditingWorkflow({ ...editingWorkflow, name: e.target.value })}
-                  className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-4 py-3 border border-2-input rounded-lg bg-background text-foreground"
                 />
                 <textarea
                   placeholder="Description"
                   value={editingWorkflow.description}
                   onChange={(e) => setEditingWorkflow({ ...editingWorkflow, description: e.target.value })}
                   rows={3}
-                  className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground resize-none"
+                  className="w-full px-4 py-3 border border-2-input rounded-lg bg-background text-foreground resize-none"
                 />
 
                 <div>
@@ -604,7 +611,7 @@ export default function WorkflowsPage() {
                   <select
                     value={editingWorkflow.trigger}
                     onChange={(e) => setEditingWorkflow({ ...editingWorkflow, trigger: e.target.value as WorkflowTrigger })}
-                    className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-4 py-3 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="lead_created">Lead Created</option>
                     <option value="quote_accepted">Quote Accepted</option>
@@ -620,7 +627,7 @@ export default function WorkflowsPage() {
                       type="checkbox"
                       checked={useAdvancedConditions}
                       onChange={(e) => setUseAdvancedConditions(e.target.checked)}
-                      className="h-5 w-5 text-primary focus:ring-primary border-border rounded"
+                      className="h-5 w-5 text-primary focus:ring-primary border-border-2 rounded"
                     />
                   </div>
                   <div className="flex items-center gap-3">
@@ -629,7 +636,7 @@ export default function WorkflowsPage() {
                       type="checkbox"
                       checked={useVisualBuilder}
                       onChange={(e) => setUseVisualBuilder(e.target.checked)}
-                      className="h-5 w-5 text-primary focus:ring-primary border-border rounded"
+                      className="h-5 w-5 text-primary focus:ring-primary border-border-2 rounded"
                     />
                   </div>
                 </div>
@@ -657,7 +664,7 @@ export default function WorkflowsPage() {
                       <h3 className="font-semibold text-foreground">Conditions</h3>
                       <button
                         onClick={addCondition}
-                        className="text-sm px-4 py-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20"
+                        className="text-sm px-4 py-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-all duration-200"
                       >
                         Add Condition
                       </button>
@@ -673,7 +680,7 @@ export default function WorkflowsPage() {
                             newConditions[index].field = e.target.value
                             setEditingWorkflow({ ...editingWorkflow, conditions: newConditions })
                           }}
-                          className="flex-1 px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+                          className="flex-1 px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
                         />
                         <select
                           value={condition.operator}
@@ -682,7 +689,7 @@ export default function WorkflowsPage() {
                             newConditions[index].operator = e.target.value as any
                             setEditingWorkflow({ ...editingWorkflow, conditions: newConditions })
                           }}
-                          className="px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+                          className="px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
                         >
                           <option value="equals">Equals</option>
                           <option value="contains">Contains</option>
@@ -697,7 +704,7 @@ export default function WorkflowsPage() {
                             newConditions[index].value = e.target.value
                             setEditingWorkflow({ ...editingWorkflow, conditions: newConditions })
                           }}
-                          className="flex-1 px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+                          className="flex-1 px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
                         />
                       </div>
                     ))}
@@ -710,13 +717,13 @@ export default function WorkflowsPage() {
                       <h3 className="font-semibold text-foreground">Actions</h3>
                       <button
                         onClick={addAction}
-                        className="text-sm px-4 py-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20"
+                        className="text-sm px-4 py-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-all duration-200"
                       >
                         Add Action
                       </button>
                     </div>
                     {editingWorkflow.actions.map((action, index) => (
-                      <div key={action.id} className="mb-4 p-4 border border-border rounded-lg bg-muted/30">
+                      <div key={action.id} className="mb-4 p-4 border border-border-2 rounded-lg bg-muted/30">
                         <div className="flex justify-between items-center mb-3">
                           <label className="text-sm font-semibold text-foreground">Action Type</label>
                           <button
@@ -734,7 +741,7 @@ export default function WorkflowsPage() {
                             newActions[index].config = {}
                             setEditingWorkflow({ ...editingWorkflow, actions: newActions })
                           }}
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm mb-3"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm mb-3"
                         >
                           <option value="send_email">Send Email</option>
                           <option value="send_sms">Send SMS</option>
@@ -753,7 +760,7 @@ export default function WorkflowsPage() {
                               newActions[index].config.emailTemplate = e.target.value
                               setEditingWorkflow({ ...editingWorkflow, actions: newActions })
                             }}
-                            className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+                            className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
                           />
                         )}
 
@@ -768,7 +775,7 @@ export default function WorkflowsPage() {
                                 newActions[index].config.delayDays = parseInt(e.target.value) || 0
                                 setEditingWorkflow({ ...editingWorkflow, actions: newActions })
                               }}
-                              className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+                              className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
                             />
                             <input
                               type="number"
@@ -779,7 +786,7 @@ export default function WorkflowsPage() {
                                 newActions[index].config.delayHours = parseInt(e.target.value) || 0
                                 setEditingWorkflow({ ...editingWorkflow, actions: newActions })
                               }}
-                              className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+                              className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
                             />
                           </div>
                         )}
@@ -788,20 +795,20 @@ export default function WorkflowsPage() {
                   </div>
                 )}
               </div>
-              <div className="p-6 border-t border-border flex justify-end gap-3 sticky bottom-0 bg-card">
+              <div className="p-6 border-t border-border-2 flex justify-end gap-3 sticky bottom-0 bg-card">
                 <button
                   onClick={() => {
                     setShowWorkflowModal(false)
                     setEditingWorkflow(null)
                     setUseVisualBuilder(false)
                   }}
-                  className="px-6 py-2.5 border border-border text-foreground rounded-lg hover:bg-accent"
+                  className="px-6 py-2.5 border border-border-2 text-foreground rounded-lg hover:bg-accent"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSaveWorkflow}
-                  className="px-6 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-6 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   Save Workflow
                 </button>
@@ -812,8 +819,8 @@ export default function WorkflowsPage() {
 
         {showRoutingModal && editingRule && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-card rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border border-border">
-              <div className="p-6 border-b border-border">
+            <div className="bg-card rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border border-border-2">
+              <div className="p-6 border-b border-border-2">
                 <h2 className="text-2xl font-bold text-foreground">{editingRule.name || "New Routing Rule"}</h2>
               </div>
               <div className="p-6 space-y-6">
@@ -822,12 +829,12 @@ export default function WorkflowsPage() {
                   placeholder="Rule Name"
                   value={editingRule.name}
                   onChange={(e) => setEditingRule({ ...editingRule, name: e.target.value })}
-                  className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-4 py-3 border border-2-input rounded-lg bg-background text-foreground"
                 />
                 <select
                   value={editingRule.assignmentType}
                   onChange={(e) => setEditingRule({ ...editingRule, assignmentType: e.target.value as any })}
-                  className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-4 py-3 border border-2-input rounded-lg bg-background text-foreground"
                 >
                   <option value="specific_user">Specific User</option>
                   <option value="round_robin">Round Robin</option>
@@ -837,14 +844,14 @@ export default function WorkflowsPage() {
                   placeholder="Priority"
                   value={editingRule.priority}
                   onChange={(e) => setEditingRule({ ...editingRule, priority: parseInt(e.target.value) || 1 })}
-                  className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-4 py-3 border border-2-input rounded-lg bg-background text-foreground"
                 />
                 <div>
                   <div className="flex justify-between items-center mb-3">
                     <h3 className="font-semibold text-foreground">Conditions</h3>
                     <button
                       onClick={addRoutingCondition}
-                      className="text-sm px-4 py-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20"
+                      className="text-sm px-4 py-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-all duration-200"
                     >
                       Add Condition
                     </button>
@@ -860,7 +867,7 @@ export default function WorkflowsPage() {
                           newConditions[index].field = e.target.value
                           setEditingRule({ ...editingRule, conditions: newConditions })
                         }}
-                        className="flex-1 px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+                        className="flex-1 px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
                       />
                       <select
                         value={condition.operator}
@@ -869,7 +876,7 @@ export default function WorkflowsPage() {
                           newConditions[index].operator = e.target.value as any
                           setEditingRule({ ...editingRule, conditions: newConditions })
                         }}
-                        className="px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+                        className="px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
                       >
                         <option value="equals">Equals</option>
                         <option value="contains">Contains</option>
@@ -883,25 +890,25 @@ export default function WorkflowsPage() {
                           newConditions[index].value = e.target.value
                           setEditingRule({ ...editingRule, conditions: newConditions })
                         }}
-                        className="flex-1 px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm"
+                        className="flex-1 px-3 py-2 border border-2-input rounded-lg bg-background text-foreground text-sm"
                       />
                     </div>
                   ))}
                 </div>
               </div>
-              <div className="p-6 border-t border-border flex justify-end gap-3">
+              <div className="p-6 border-t border-border-2 flex justify-end gap-3">
                 <button
                   onClick={() => {
                     setShowRoutingModal(false)
                     setEditingRule(null)
                   }}
-                  className="px-6 py-2.5 border border-border text-foreground rounded-lg hover:bg-accent"
+                  className="px-6 py-2.5 border border-border-2 text-foreground rounded-lg hover:bg-accent"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSaveRoutingRule}
-                  className="px-6 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-6 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   Save Rule
                 </button>
@@ -912,8 +919,8 @@ export default function WorkflowsPage() {
 
         {showTestModal && testingWorkflow && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-card rounded-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl border border-border">
-              <div className="p-6 border-b border-border">
+            <div className="bg-card rounded-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl border border-border-2">
+              <div className="p-6 border-b border-border-2">
                 <h2 className="text-2xl font-bold text-foreground">Test Workflow: {testingWorkflow.name}</h2>
               </div>
               <div className="p-6 space-y-6">
@@ -923,12 +930,12 @@ export default function WorkflowsPage() {
                     value={testData}
                     onChange={(e) => setTestData(e.target.value)}
                     rows={10}
-                    className="w-full px-4 py-3 border border-input rounded-lg bg-background text-foreground font-mono text-sm"
+                    className="w-full px-4 py-3 border border-2-input rounded-lg bg-background text-foreground font-mono text-sm"
                   />
                 </div>
                 <button
                   onClick={runTest}
-                  className="w-full px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="w-full px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   Run Test
                 </button>
@@ -949,14 +956,14 @@ export default function WorkflowsPage() {
                   </div>
                 )}
               </div>
-              <div className="p-6 border-t border-border flex justify-end gap-3">
+              <div className="p-6 border-t border-border-2 flex justify-end gap-3">
                 <button
                   onClick={() => {
                     setShowTestModal(false)
                     setTestingWorkflow(null)
                     setTestResult(null)
                   }}
-                  className="px-6 py-2.5 border border-border text-foreground rounded-lg hover:bg-accent"
+                  className="px-6 py-2.5 border border-border-2 text-foreground rounded-lg hover:bg-accent"
                 >
                   Close
                 </button>

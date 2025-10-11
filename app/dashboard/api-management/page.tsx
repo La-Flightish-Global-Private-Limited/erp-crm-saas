@@ -21,7 +21,12 @@
 import { useState, useEffect } from "react"
 import { getCurrentUser } from "@/lib/auth"
 import { showToast } from "@/lib/toast"
-import { 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+import {
   Key, 
   Activity, 
   Shield, 
@@ -200,7 +205,7 @@ export default function APIManagementPage() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-card p-6 rounded-lg border border-border">
+        <div className="bg-card p-6 rounded-lg border border-border-2">
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-medium text-muted-foreground">Total Requests</div>
             <Activity className="w-5 h-5 text-primary" />
@@ -208,7 +213,7 @@ export default function APIManagementPage() {
           <div className="text-3xl font-bold text-foreground">{totalRequests.toLocaleString()}</div>
         </div>
         
-        <div className="bg-card p-6 rounded-lg border border-border">
+        <div className="bg-card p-6 rounded-lg border border-border-2">
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-medium text-muted-foreground">Active Keys</div>
             <Key className="w-5 h-5 text-green-500" />
@@ -216,7 +221,7 @@ export default function APIManagementPage() {
           <div className="text-3xl font-bold text-green-600">{activeKeys}</div>
         </div>
         
-        <div className="bg-card p-6 rounded-lg border border-border">
+        <div className="bg-card p-6 rounded-lg border border-border-2">
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-medium text-muted-foreground">Today's Requests</div>
             <BarChart3 className="w-5 h-5 text-blue-500" />
@@ -226,7 +231,7 @@ export default function APIManagementPage() {
           </div>
         </div>
         
-        <div className="bg-card p-6 rounded-lg border border-border">
+        <div className="bg-card p-6 rounded-lg border border-border-2">
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-medium text-muted-foreground">Avg Response Time</div>
             <Zap className="w-5 h-5 text-yellow-500" />
@@ -238,8 +243,8 @@ export default function APIManagementPage() {
       </div>
 
       {/* Tabs */}
-      <div className="bg-card rounded-lg border border-border">
-        <div className="border-b border-border">
+      <div className="bg-card rounded-lg border border-border-2">
+        <div className="border-b border-border-2">
           <div className="flex space-x-8 px-6">
             {[
               { id: "keys", label: "API Keys", icon: Key },
@@ -268,7 +273,7 @@ export default function APIManagementPage() {
           {activeTab === "keys" && (
             <div className="space-y-4">
               {apiKeys.map((key) => (
-                <div key={key.id} className="border border-border rounded-lg p-6">
+                <div key={key.id} className="border border-border-2 rounded-lg p-6">
                   <div className="flex items-start justify-between mb-4">
                     <div>
                       <h3 className="text-lg font-semibold text-foreground">{key.name}</h3>
@@ -360,11 +365,11 @@ export default function APIManagementPage() {
                 </div>
               </div>
 
-              <div className="border border-border rounded-lg p-4">
+              <div className="border border-border-2 rounded-lg p-4">
                 <h4 className="font-semibold text-foreground mb-4">Daily Usage</h4>
                 <div className="space-y-2">
                   {usage.map((day, index) => (
-                    <div key={index} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                    <div key={index} className="flex items-center justify-between py-2 border-b border-border last:border-2-0">
                       <span className="text-sm text-foreground">{new Date(day.date).toLocaleDateString()}</span>
                       <div className="flex items-center gap-4 text-sm">
                         <span className="text-primary">{day.requests} requests</span>
@@ -395,7 +400,7 @@ export default function APIManagementPage() {
           {/* Settings Tab */}
           {activeTab === "settings" && (
             <div className="space-y-6">
-              <div className="border border-border rounded-lg p-6">
+              <div className="border border-border-2 rounded-lg p-6">
                 <h3 className="text-lg font-semibold text-foreground mb-4">API Configuration</h3>
                 <div className="space-y-4">
                   <div>
@@ -405,7 +410,7 @@ export default function APIManagementPage() {
                     <input
                       type="number"
                       defaultValue={1000}
-                      className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                      className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     />
                   </div>
                   <div>
@@ -415,7 +420,7 @@ export default function APIManagementPage() {
                     <input
                       type="url"
                       defaultValue="https://api.yourcompany.com/v1"
-                      className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                      className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     />
                   </div>
                   <div className="flex items-center gap-3">
@@ -427,7 +432,7 @@ export default function APIManagementPage() {
                 </div>
               </div>
 
-              <div className="border border-border rounded-lg p-6">
+              <div className="border border-border-2 rounded-lg p-6">
                 <h3 className="text-lg font-semibold text-foreground mb-4">Security Settings</h3>
                 <div className="space-y-4">
                   <div className="flex items-center gap-3">
@@ -459,7 +464,7 @@ export default function APIManagementPage() {
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-md w-full">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <h2 className="text-xl font-semibold text-foreground">
                 {editingKey ? "Edit API Key" : "Create API Key"}
               </h2>
@@ -472,7 +477,7 @@ export default function APIManagementPage() {
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   placeholder="Production API"
                 />
               </div>
@@ -506,7 +511,7 @@ export default function APIManagementPage() {
                   type="number"
                   value={formData.rateLimit}
                   onChange={(e) => setFormData({ ...formData, rateLimit: parseInt(e.target.value) })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -516,7 +521,7 @@ export default function APIManagementPage() {
                   type="date"
                   value={formData.expiresAt}
                   onChange={(e) => setFormData({ ...formData, expiresAt: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -524,7 +529,7 @@ export default function APIManagementPage() {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-input rounded-lg text-foreground hover:bg-muted transition-colors"
+                  className="px-4 py-2 border border-2-input rounded-lg text-foreground hover:bg-muted transition-colors"
                 >
                   Cancel
                 </button>

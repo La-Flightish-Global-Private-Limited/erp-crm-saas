@@ -3,10 +3,15 @@
 import type React from "react"
 import { useState, useEffect } from "react"
 
+
 import { useAuth } from "@/lib/auth"
 import { useRouter } from "next/navigation"
 import { canUserPerform } from "@/lib/rbac"
-import {
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
   getPartners,
   getPartnerIntegrations,
   approvePartner,
@@ -138,21 +143,21 @@ export default function PartnersPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm text-foreground/70">Total Partners</div>
             <div className="text-3xl font-bold text-foreground mt-2">{stats.totalPartners}</div>
             <div className="text-xs text-foreground/60 mt-1">{stats.approvedPartners} approved</div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm text-foreground/70">Integrations</div>
             <div className="text-3xl font-bold text-foreground mt-2">{stats.totalIntegrations}</div>
             <div className="text-xs text-foreground/60 mt-1">{stats.approvedIntegrations} live</div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm text-foreground/70">Total Installs</div>
             <div className="text-3xl font-bold text-foreground mt-2">{stats.totalInstalls.toLocaleString()}</div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm text-foreground/70">Pending Review</div>
             <div className="text-3xl font-bold text-orange-600 dark:text-orange-400 mt-2">
               {stats.pendingPartners + stats.pendingIntegrations}
@@ -164,7 +169,7 @@ export default function PartnersPage() {
         </div>
 
         {/* Tabs */}
-        <div className="border-b border-border">
+        <div className="border-b border-border-2">
           <div className="flex space-x-8">
             {(canManage ? ["partners", "integrations", "register", "submit"] : ["partners", "integrations"]).map(
               (tab) => (
@@ -192,9 +197,9 @@ export default function PartnersPage() {
               placeholder="Search partners by name or company..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            <div className="bg-card rounded-lg border border-border overflow-hidden">
+            <div className="bg-card rounded-lg border border-border-2 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead className="bg-muted">
@@ -210,7 +215,7 @@ export default function PartnersPage() {
                       )}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-border-2">
                     {filteredPartners.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="py-12 text-center text-foreground/60">
@@ -275,10 +280,10 @@ export default function PartnersPage() {
               placeholder="Search integrations..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             />
             {filteredIntegrations.length === 0 ? (
-              <div className="bg-card rounded-lg border border-border p-12 text-center">
+              <div className="bg-card rounded-lg border border-border-2 p-12 text-center">
                 <div className="text-4xl mb-4">🔌</div>
                 <h3 className="text-lg font-semibold text-foreground mb-2">No integrations found</h3>
                 <p className="text-foreground/70">Try adjusting your search criteria</p>
@@ -288,7 +293,7 @@ export default function PartnersPage() {
                 {filteredIntegrations.map((integration) => (
                   <div
                     key={integration.id}
-                    className="bg-card rounded-lg border border-border p-6 hover:shadow-lg transition-all hover:border-primary/50"
+                    className="bg-card rounded-lg border border-border p-6 hover:shadow-lg transition-all hover:border-2-primary/50"
                   >
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
@@ -312,7 +317,7 @@ export default function PartnersPage() {
                     <p className="text-sm text-foreground/70 mb-4 line-clamp-2 leading-relaxed">
                       {integration.description}
                     </p>
-                    <div className="flex items-center justify-between text-sm mb-4 pt-4 border-t border-border">
+                    <div className="flex items-center justify-between text-sm mb-4 pt-4 border-t border-border-2">
                       <span className="px-3 py-1 bg-muted text-foreground rounded-full text-xs font-medium capitalize">
                         {integration.category}
                       </span>
@@ -344,7 +349,7 @@ export default function PartnersPage() {
         )}
 
         {canManage && activeTab === "register" && (
-          <div className="bg-card rounded-lg border border-border p-8 max-w-2xl mx-auto">
+          <div className="bg-card rounded-lg border border-border-2 p-8 max-w-2xl mx-auto">
             <div className="mb-6">
               <h2 className="text-2xl font-semibold text-foreground mb-2">Register as Partner</h2>
               <p className="text-foreground/70">Join our partner ecosystem and start building integrations</p>
@@ -356,7 +361,7 @@ export default function PartnersPage() {
                   type="text"
                   name="name"
                   required
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Your full name"
                 />
               </div>
@@ -366,7 +371,7 @@ export default function PartnersPage() {
                   type="email"
                   name="email"
                   required
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="partner@company.com"
                 />
               </div>
@@ -376,7 +381,7 @@ export default function PartnersPage() {
                   type="text"
                   name="company"
                   required
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Your company name"
                 />
               </div>
@@ -386,7 +391,7 @@ export default function PartnersPage() {
                   type="url"
                   name="website"
                   required
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="https://yourcompany.com"
                 />
               </div>
@@ -396,7 +401,7 @@ export default function PartnersPage() {
                   name="description"
                   required
                   rows={4}
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Tell us about your company and what integrations you plan to build..."
                 />
               </div>
@@ -411,7 +416,7 @@ export default function PartnersPage() {
         )}
 
         {canManage && activeTab === "submit" && (
-          <div className="bg-card rounded-lg border border-border p-8 max-w-2xl mx-auto">
+          <div className="bg-card rounded-lg border border-border-2 p-8 max-w-2xl mx-auto">
             <div className="mb-6">
               <h2 className="text-2xl font-semibold text-foreground mb-2">Submit Integration</h2>
               <p className="text-foreground/70">Submit your integration for review and approval</p>
@@ -422,7 +427,7 @@ export default function PartnersPage() {
                 <select
                   name="partnerId"
                   required
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                 >
                   <option value="">Select Partner</option>
                   {partners
@@ -440,7 +445,7 @@ export default function PartnersPage() {
                   type="text"
                   name="name"
                   required
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="My Awesome Integration"
                 />
               </div>
@@ -450,7 +455,7 @@ export default function PartnersPage() {
                   name="description"
                   required
                   rows={3}
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Describe what your integration does..."
                 />
               </div>
@@ -460,7 +465,7 @@ export default function PartnersPage() {
                   <select
                     name="category"
                     required
-                    className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     <option value="crm">CRM</option>
                     <option value="erp">ERP</option>
@@ -478,7 +483,7 @@ export default function PartnersPage() {
                     name="version"
                     required
                     placeholder="1.0.0"
-                    className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -488,7 +493,7 @@ export default function PartnersPage() {
                   type="url"
                   name="documentation"
                   required
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="https://docs.yourintegration.com"
                 />
               </div>
@@ -497,7 +502,7 @@ export default function PartnersPage() {
                 <input
                   type="url"
                   name="webhookUrl"
-                  className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="https://api.yourintegration.com/webhook"
                 />
               </div>
@@ -507,7 +512,7 @@ export default function PartnersPage() {
                   <select
                     name="pricingModel"
                     required
-                    className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     <option value="free">Free</option>
                     <option value="freemium">Freemium</option>
@@ -522,7 +527,7 @@ export default function PartnersPage() {
                     name="price"
                     min="0"
                     step="0.01"
-                    className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-4 py-2 border border-2-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     placeholder="0.00"
                   />
                 </div>

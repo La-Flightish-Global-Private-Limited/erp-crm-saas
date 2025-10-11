@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getCurrentUser } from "@/lib/auth"
 import {
+
   getProducts,
   createProduct,
   updateProduct,
@@ -24,6 +25,12 @@ import type { FilterField } from "@/components/ui/advanced-filter"
 import type { QuickFilter } from "@/components/ui/quick-filters"
 import { BulkActions } from "@/components/ui/bulk-actions"
 import { InventoryAnalytics } from "@/components/charts/inventory-analytics"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function InventoryPage() {
   const router = useRouter()
@@ -280,22 +287,22 @@ export default function InventoryPage() {
       <h1 className="text-2xl font-semibold text-foreground">Inventory Management</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-card p-6 rounded-lg border border-border">
+        <div className="bg-card p-6 rounded-lg border border-border-2">
           <div className="text-sm text-foreground/70">Total Products</div>
           <div className="text-3xl font-bold text-foreground mt-2">{products.length}</div>
         </div>
-        <div className="bg-card p-6 rounded-lg border border-border">
+        <div className="bg-card p-6 rounded-lg border border-border-2">
           <div className="text-sm text-foreground/70">Low Stock Items</div>
           <div className="text-3xl font-bold text-red-600 dark:text-red-400 mt-2">{lowStockProducts.length}</div>
         </div>
-        <div className="bg-card p-6 rounded-lg border border-border">
+        <div className="bg-card p-6 rounded-lg border border-border-2">
           <div className="text-sm text-foreground/70">Total Inventory Value</div>
           <div className="text-3xl font-bold text-foreground mt-2">${totalInventoryValue.toFixed(2)}</div>
         </div>
       </div>
 
-      <div className="bg-card rounded-lg border border-border">
-        <div className="border-b border-border">
+      <div className="bg-card rounded-lg border border-border-2">
+        <div className="border-b border-border-2">
           <div className="flex space-x-8 px-6">
             {["products", "warehouses", "movements", "analytics"].map((tab) => (
               <button
@@ -319,7 +326,7 @@ export default function InventoryPage() {
               <div className="flex justify-end">
                 <button
                   onClick={handleAddProduct}
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   Add Product
                 </button>
@@ -385,7 +392,7 @@ export default function InventoryPage() {
                       <th className="px-4 py-3 text-left text-xs font-medium text-foreground/70 uppercase">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-border-2">
                     {warehouses.map((warehouse) => (
                       <tr key={warehouse.id} className="hover:bg-muted/50">
                         <td className="px-4 py-3 text-sm text-foreground">{warehouse.name}</td>
@@ -428,7 +435,7 @@ export default function InventoryPage() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-border-2">
                   {movements.map((movement) => (
                     <tr key={movement.id} className="hover:bg-muted/50">
                       <td className="px-4 py-3 text-sm text-foreground">
@@ -460,7 +467,7 @@ export default function InventoryPage() {
           )}
 
           {activeTab === "analytics" && (
-            <div className="bg-card p-6 rounded-lg border border-border">
+            <div className="bg-card p-6 rounded-lg border border-border-2">
               <h3 className="text-lg font-semibold mb-4">Inventory Analytics</h3>
               <p className="text-muted-foreground">Analytics charts will load here...</p>
             </div>
@@ -471,7 +478,7 @@ export default function InventoryPage() {
       {isProductModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <h2 className="text-xl font-semibold text-foreground">
                 {editingProduct ? "Edit Product" : "Add Product"}
               </h2>
@@ -485,7 +492,7 @@ export default function InventoryPage() {
                     required
                     value={formData.sku || ""}
                     onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
                 <div>
@@ -495,7 +502,7 @@ export default function InventoryPage() {
                     required
                     value={formData.name || ""}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
               </div>
@@ -506,7 +513,7 @@ export default function InventoryPage() {
                   value={formData.description || ""}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   rows={3}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -518,7 +525,7 @@ export default function InventoryPage() {
                     required
                     value={formData.category || ""}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
                 <div>
@@ -527,7 +534,7 @@ export default function InventoryPage() {
                     required
                     value={formData.warehouse || ""}
                     onChange={(e) => setFormData({ ...formData, warehouse: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="">Select warehouse</option>
                     {warehouses.map((w) => (
@@ -548,7 +555,7 @@ export default function InventoryPage() {
                     step="0.01"
                     value={formData.unitPrice || ""}
                     onChange={(e) => setFormData({ ...formData, unitPrice: Number.parseFloat(e.target.value) })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
                 <div>
@@ -559,7 +566,7 @@ export default function InventoryPage() {
                     step="0.01"
                     value={formData.costPrice || ""}
                     onChange={(e) => setFormData({ ...formData, costPrice: Number.parseFloat(e.target.value) })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
               </div>
@@ -572,7 +579,7 @@ export default function InventoryPage() {
                     required
                     value={formData.stockQuantity || ""}
                     onChange={(e) => setFormData({ ...formData, stockQuantity: Number.parseInt(e.target.value) })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
                 <div>
@@ -582,7 +589,7 @@ export default function InventoryPage() {
                     required
                     value={formData.reorderLevel || ""}
                     onChange={(e) => setFormData({ ...formData, reorderLevel: Number.parseInt(e.target.value) })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
               </div>
@@ -593,7 +600,7 @@ export default function InventoryPage() {
                   required
                   value={formData.status || "active"}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 >
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
@@ -605,13 +612,13 @@ export default function InventoryPage() {
                 <button
                   type="button"
                   onClick={() => setIsProductModalOpen(false)}
-                  className="px-4 py-2 border border-input rounded-lg text-foreground hover:bg-muted"
+                  className="px-4 py-2 border border-2-input rounded-lg text-foreground hover:bg-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   {editingProduct ? "Update" : "Create"}
                 </button>
@@ -624,7 +631,7 @@ export default function InventoryPage() {
       {isWarehouseModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-md w-full">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <h2 className="text-xl font-semibold text-foreground">Add Warehouse</h2>
             </div>
             <form onSubmit={handleWarehouseSubmit} className="p-6 space-y-4">
@@ -635,7 +642,7 @@ export default function InventoryPage() {
                   required
                   value={formData.name || ""}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -646,7 +653,7 @@ export default function InventoryPage() {
                   required
                   value={formData.location || ""}
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -657,7 +664,7 @@ export default function InventoryPage() {
                   required
                   value={formData.capacity || ""}
                   onChange={(e) => setFormData({ ...formData, capacity: Number.parseInt(e.target.value) })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -665,13 +672,13 @@ export default function InventoryPage() {
                 <button
                   type="button"
                   onClick={() => setIsWarehouseModalOpen(false)}
-                  className="px-4 py-2 border border-input rounded-lg text-foreground hover:bg-muted"
+                  className="px-4 py-2 border border-2-input rounded-lg text-foreground hover:bg-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   Create
                 </button>
@@ -684,7 +691,7 @@ export default function InventoryPage() {
       {isMovementModalOpen && selectedProduct && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-md w-full">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <h2 className="text-xl font-semibold text-foreground">Stock Movement - {selectedProduct.name}</h2>
             </div>
             <form onSubmit={handleMovementSubmit} className="p-6 space-y-4">
@@ -694,7 +701,7 @@ export default function InventoryPage() {
                   required
                   value={formData.type || ""}
                   onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 >
                   <option value="">Select type</option>
                   <option value="in">Stock In</option>
@@ -711,7 +718,7 @@ export default function InventoryPage() {
                   min="1"
                   value={formData.quantity || ""}
                   onChange={(e) => setFormData({ ...formData, quantity: Number.parseInt(e.target.value) })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -721,7 +728,7 @@ export default function InventoryPage() {
                   required
                   value={formData.warehouse || ""}
                   onChange={(e) => setFormData({ ...formData, warehouse: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 >
                   {warehouses.map((w) => (
                     <option key={w.id} value={w.name}>
@@ -738,7 +745,7 @@ export default function InventoryPage() {
                   value={formData.reason || ""}
                   onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
                   rows={3}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -746,13 +753,13 @@ export default function InventoryPage() {
                 <button
                   type="button"
                   onClick={() => setIsMovementModalOpen(false)}
-                  className="px-4 py-2 border border-input rounded-lg text-foreground hover:bg-muted"
+                  className="px-4 py-2 border border-2-input rounded-lg text-foreground hover:bg-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   Record Movement
                 </button>

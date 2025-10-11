@@ -5,6 +5,13 @@ import { useRouter } from "next/navigation"
 import { getCurrentUser, type User } from "@/lib/auth"
 import { showToast } from "@/lib/toast"
 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
+
 interface Location {
   id: string
   name: string
@@ -228,7 +235,7 @@ export default function InventoryLocationsPage() {
         </div>
         <button
           onClick={handleAdd}
-          className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+          className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
         >
           Add Location
         </button>
@@ -239,7 +246,7 @@ export default function InventoryLocationsPage() {
           const utilizationPercent = (location.currentUtilization / location.capacity) * 100
           
           return (
-            <div key={location.id} className="bg-card border border-border rounded-lg p-6">
+            <div key={location.id} className="bg-card border border-border-2 rounded-lg p-6">
               <div className="flex items-start justify-between mb-4">
                 <div>
                   <h3 className="text-lg font-semibold text-foreground">{location.name}</h3>
@@ -293,7 +300,7 @@ export default function InventoryLocationsPage() {
                 <div className="flex gap-2 pt-2">
                   <button
                     onClick={() => handleEdit(location)}
-                    className="flex-1 px-3 py-2 text-sm border border-border rounded hover:bg-muted text-foreground"
+                    className="flex-1 px-3 py-2 text-sm border border-border-2 rounded hover:bg-muted text-foreground"
                   >
                     Edit
                   </button>
@@ -312,7 +319,7 @@ export default function InventoryLocationsPage() {
 
       {modalVisible && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card border border-border rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border-2 rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-foreground">
                 {editingLocation ? "Edit Location" : "Add Location"}
@@ -330,7 +337,7 @@ export default function InventoryLocationsPage() {
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     required
                   />
                 </div>
@@ -340,7 +347,7 @@ export default function InventoryLocationsPage() {
                     type="text"
                     value={formData.code}
                     onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     required
                   />
                 </div>
@@ -352,7 +359,7 @@ export default function InventoryLocationsPage() {
                   <select
                     value={formData.type}
                     onChange={(e) => setFormData({ ...formData, type: e.target.value as Location["type"] })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="warehouse">Warehouse</option>
                     <option value="store">Store</option>
@@ -365,7 +372,7 @@ export default function InventoryLocationsPage() {
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value as Location["status"] })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
@@ -380,7 +387,7 @@ export default function InventoryLocationsPage() {
                   type="text"
                   value={formData.street}
                   onChange={(e) => setFormData({ ...formData, street: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   required
                 />
               </div>
@@ -392,7 +399,7 @@ export default function InventoryLocationsPage() {
                     type="text"
                     value={formData.city}
                     onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     required
                   />
                 </div>
@@ -402,7 +409,7 @@ export default function InventoryLocationsPage() {
                     type="text"
                     value={formData.state}
                     onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     required
                   />
                 </div>
@@ -415,7 +422,7 @@ export default function InventoryLocationsPage() {
                     type="text"
                     value={formData.zip}
                     onChange={(e) => setFormData({ ...formData, zip: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     required
                   />
                 </div>
@@ -425,7 +432,7 @@ export default function InventoryLocationsPage() {
                     type="text"
                     value={formData.country}
                     onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     required
                   />
                 </div>
@@ -437,7 +444,7 @@ export default function InventoryLocationsPage() {
                   type="number"
                   value={formData.capacity}
                   onChange={(e) => setFormData({ ...formData, capacity: Number(e.target.value) })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   required
                 />
               </div>
@@ -449,7 +456,7 @@ export default function InventoryLocationsPage() {
                     type="text"
                     value={formData.manager}
                     onChange={(e) => setFormData({ ...formData, manager: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     required
                   />
                 </div>
@@ -459,7 +466,7 @@ export default function InventoryLocationsPage() {
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
               </div>
@@ -470,7 +477,7 @@ export default function InventoryLocationsPage() {
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -478,13 +485,13 @@ export default function InventoryLocationsPage() {
                 <button
                   type="button"
                   onClick={() => setModalVisible(false)}
-                  className="px-4 py-2 border border-border rounded-lg hover:bg-muted text-foreground"
+                  className="px-4 py-2 border border-border-2 rounded-lg hover:bg-muted text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   {editingLocation ? "Update" : "Create"}
                 </button>

@@ -6,11 +6,18 @@ import { useRouter } from "next/navigation"
 import { getCurrentUser, getCurrentTenant, type User } from "@/lib/auth"
 import { Permission, userHasPermission } from "@/lib/rbac"
 
+
 import { getLeads, saveLead, deleteLead, type Lead } from "@/lib/crm"
 import { DataTable, type Column } from "@/components/ui/data-table"
 import { ViewToggle } from "@/components/ui/view-toggle"
 import type { Filter } from "@/components/ui/filter-panel"
 import { BulkActions } from "@/components/ui/bulk-actions"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 const statusColors: Record<Lead["status"], string> = {
   new: "bg-blue-100 text-blue-800",
@@ -234,7 +241,7 @@ export default function LeadsPage() {
           {canManage && (
             <button
               onClick={handleAdd}
-              className="rounded-lg bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 font-medium"
+              className="rounded-lg bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 font-medium transition-all duration-200"
             >
               + Add Lead
             </button>
@@ -260,7 +267,7 @@ export default function LeadsPage() {
             {leads.map((lead) => (
               <div
                 key={lead.id}
-                className="rounded-lg border border-border bg-card p-4 hover:shadow-md transition-shadow"
+                className="rounded-lg border border-border-2 bg-card p-4 hover:shadow-md transition-shadow"
               >
                 <div className="mb-3 flex items-start justify-between">
                   <div>
@@ -276,7 +283,7 @@ export default function LeadsPage() {
                 <div className="space-y-2 text-sm">
                   <p className="text-muted-foreground">{lead.email}</p>
                   <p className="text-muted-foreground">{lead.phone}</p>
-                  <div className="flex items-center justify-between pt-2 border-t border-border">
+                  <div className="flex items-center justify-between pt-2 border-t border-border-2">
                     <span className="text-muted-foreground">{sourceLabels[lead.source]}</span>
                     <span className="font-semibold text-foreground">${lead.value.toLocaleString()}</span>
                   </div>
@@ -291,7 +298,7 @@ export default function LeadsPage() {
                     </button>
                     <button
                       onClick={() => handleDelete(lead.id)}
-                      className="flex-1 rounded border border-border px-3 py-1.5 text-sm text-destructive hover:bg-destructive/10"
+                      className="flex-1 rounded border border-border-2 px-3 py-1.5 text-sm text-destructive hover:bg-destructive/10"
                     >
                       Delete
                     </button>
@@ -314,7 +321,7 @@ export default function LeadsPage() {
 
       {modalVisible && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-card border border-border p-6">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-card border border-border-2 p-6">
             <h3 className="mb-4 text-xl font-bold text-foreground">{editingLead ? "Edit Lead" : "Add Lead"}</h3>
             <form onSubmit={handleSubmit}>
               <div className="grid grid-cols-2 gap-4">
@@ -325,7 +332,7 @@ export default function LeadsPage() {
                     required
                     value={formData.firstName || ""}
                     onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                   />
                 </div>
                 <div>
@@ -335,7 +342,7 @@ export default function LeadsPage() {
                     required
                     value={formData.lastName || ""}
                     onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                   />
                 </div>
                 <div>
@@ -345,7 +352,7 @@ export default function LeadsPage() {
                     required
                     value={formData.email || ""}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                   />
                 </div>
                 <div>
@@ -354,7 +361,7 @@ export default function LeadsPage() {
                     type="tel"
                     value={formData.phone || ""}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                   />
                 </div>
                 <div>
@@ -363,7 +370,7 @@ export default function LeadsPage() {
                     type="text"
                     value={formData.company || ""}
                     onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                   />
                 </div>
                 <div>
@@ -372,7 +379,7 @@ export default function LeadsPage() {
                     required
                     value={formData.status || "new"}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value as Lead["status"] })}
-                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                   >
                     <option value="new">New</option>
                     <option value="contacted">Contacted</option>
@@ -389,7 +396,7 @@ export default function LeadsPage() {
                     required
                     value={formData.source || "website"}
                     onChange={(e) => setFormData({ ...formData, source: e.target.value as Lead["source"] })}
-                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                   >
                     <option value="website">Website</option>
                     <option value="referral">Referral</option>
@@ -408,7 +415,7 @@ export default function LeadsPage() {
                     min="0"
                     value={formData.value || 0}
                     onChange={(e) => setFormData({ ...formData, value: Number(e.target.value) })}
-                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                    className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                   />
                 </div>
               </div>
@@ -418,20 +425,20 @@ export default function LeadsPage() {
                   rows={4}
                   value={formData.notes || ""}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-primary focus:outline-none"
+                  className="w-full rounded border border-border bg-background text-foreground px-3 py-2 focus:border-2-primary focus:outline-none"
                 />
               </div>
               <div className="mt-6 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setModalVisible(false)}
-                  className="rounded border border-border px-4 py-2 hover:bg-accent text-foreground"
+                  className="rounded border border-border-2 px-4 py-2 hover:bg-accent text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90"
+                  className="rounded bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 transition-all duration-200"
                 >
                   {editingLead ? "Update" : "Add"}
                 </button>

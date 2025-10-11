@@ -10,7 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { showToast } from "@/lib/toast"
-import {
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
   getCommunicationSettings,
   saveCommunicationSettings,
   testSMTPConnection,
@@ -219,7 +224,7 @@ export default function CommunicationSettingsPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               {settings.emailAutomation.map((rule, index) => (
-                <div key={rule.id} className="flex items-center justify-between p-4 border rounded-lg">
+                <div key={rule.id} className="flex items-center justify-between p-4 border-2 rounded-lg">
                   <div className="space-y-1">
                     <div className="font-medium">{rule.name}</div>
                     <div className="text-sm text-muted-foreground">

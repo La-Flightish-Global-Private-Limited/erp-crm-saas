@@ -15,6 +15,12 @@ import { b2b2bService, type PartnerCustomer, type CustomerUser } from "@/lib/b2b
 import { showToast } from "@/lib/toast"
 import Link from "next/link"
 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
 export default function CustomerDetailPage() {
   const params = useParams()
   const router = useRouter()
@@ -435,14 +441,14 @@ export default function CustomerDetailPage() {
             </div>
           </Card>
 
-          <Card className="p-6 border-red-500/20">
+          <Card className="p-6 border-2-red-500/20">
             <h3 className="text-lg font-semibold text-red-500 mb-2">Danger Zone</h3>
             <p className="text-sm text-muted-foreground mb-4">
               Permanently delete this customer and all associated data
             </p>
             <Button
               variant="outline"
-              className="border-red-500 text-red-500 hover:bg-red-500/10 bg-transparent"
+              className="border-2-red-500 text-red-500 hover:bg-red-500/10 bg-transparent"
               onClick={() => {
                 if (confirm("Are you sure you want to delete this customer? This action cannot be undone.")) {
                   b2b2bService.deleteCustomer(customerId)

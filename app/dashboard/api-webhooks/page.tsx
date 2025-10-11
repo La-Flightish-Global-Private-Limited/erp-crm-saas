@@ -5,6 +5,13 @@ import { useRouter } from "next/navigation"
 import { getCurrentUser, type User } from "@/lib/auth"
 import { showToast } from "@/lib/toast"
 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
+
 interface Webhook {
   id: string
   name: string
@@ -195,7 +202,7 @@ export default function ApiWebhooksPage() {
         </div>
         <button
           onClick={handleAddWebhook}
-          className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+          className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
         >
           Create Webhook
         </button>
@@ -203,7 +210,7 @@ export default function ApiWebhooksPage() {
 
       <div className="space-y-4">
         {webhooks.map((webhook) => (
-          <div key={webhook.id} className="border border-border rounded-lg p-6 bg-card">
+          <div key={webhook.id} className="border border-border-2 rounded-lg p-6 bg-card">
             <div className="flex items-start justify-between mb-4">
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-2">
@@ -235,7 +242,7 @@ export default function ApiWebhooksPage() {
               <div className="flex gap-2">
                 <button
                   onClick={() => handleTestWebhook(webhook)}
-                  className="px-3 py-1 text-sm border border-border rounded hover:bg-muted text-foreground"
+                  className="px-3 py-1 text-sm border border-border-2 rounded hover:bg-muted text-foreground"
                 >
                   Test
                 </button>
@@ -251,7 +258,7 @@ export default function ApiWebhooksPage() {
                 </button>
                 <button
                   onClick={() => handleEditWebhook(webhook)}
-                  className="px-3 py-1 text-sm border border-border rounded hover:bg-muted text-foreground"
+                  className="px-3 py-1 text-sm border border-border-2 rounded hover:bg-muted text-foreground"
                 >
                   Edit
                 </button>
@@ -267,12 +274,12 @@ export default function ApiWebhooksPage() {
         ))}
 
         {webhooks.length === 0 && (
-          <div className="text-center py-12 border border-border rounded-lg bg-card">
+          <div className="text-center py-12 border border-border-2 rounded-lg bg-card">
             <h3 className="text-lg font-semibold text-foreground mb-2">No webhooks configured</h3>
             <p className="text-muted-foreground mb-4">Create your first webhook to start receiving notifications</p>
             <button
               onClick={handleAddWebhook}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
             >
               Create Webhook
             </button>
@@ -282,7 +289,7 @@ export default function ApiWebhooksPage() {
 
       {modalVisible && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card border border-border rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border-2 rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-foreground">
                 {editingWebhook ? "Edit Webhook" : "Create Webhook"}
@@ -299,7 +306,7 @@ export default function ApiWebhooksPage() {
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   placeholder="My Webhook"
                   required
                 />
@@ -311,7 +318,7 @@ export default function ApiWebhooksPage() {
                   type="url"
                   value={formData.url}
                   onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   placeholder="https://your-app.com/webhooks"
                   required
                 />
@@ -319,7 +326,7 @@ export default function ApiWebhooksPage() {
 
               <div>
                 <label className="block text-sm font-medium mb-2 text-foreground">Events to Subscribe</label>
-                <div className="space-y-2 border border-border rounded-lg p-4 max-h-48 overflow-y-auto">
+                <div className="space-y-2 border border-border-2 rounded-lg p-4 max-h-48 overflow-y-auto">
                   {AVAILABLE_EVENTS.map((event) => (
                     <label key={event} className="flex items-center gap-2 cursor-pointer">
                       <input
@@ -350,13 +357,13 @@ export default function ApiWebhooksPage() {
                 <button
                   type="button"
                   onClick={() => setModalVisible(false)}
-                  className="px-4 py-2 border border-border rounded-lg hover:bg-muted text-foreground"
+                  className="px-4 py-2 border border-border-2 rounded-lg hover:bg-muted text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   {editingWebhook ? "Update" : "Create"}
                 </button>

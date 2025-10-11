@@ -3,6 +3,7 @@
 import type React from "react"
 import { useState } from "react"
 
+
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -24,6 +25,12 @@ import {
   type Vendor,
 } from "@/lib/vendors"
 import { AlertCircle, Plus, Search, Filter } from "lucide-react"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function VendorsPage() {
   const [vendors, setVendors] = useState(getVendors())
@@ -199,7 +206,7 @@ export default function VendorsPage() {
         </div>
 
         {(expiringDocs.length > 0 || expiringContracts.length > 0) && (
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
+          <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-2-yellow-800 rounded-lg p-4">
             <div className="flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-yellow-600 dark:text-yellow-400 mt-0.5" />
               <div className="flex-1">
@@ -251,7 +258,7 @@ export default function VendorsPage() {
         {showAddModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-card rounded-lg shadow-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6 border-b border-border">
+              <div className="p-6 border-b border-border-2">
                 <h2 className="text-xl font-semibold text-foreground">Add New Vendor</h2>
               </div>
               <form onSubmit={handleAddVendor} className="p-6 space-y-6">
@@ -367,7 +374,7 @@ export default function VendorsPage() {
                   </div>
                 </Collapsible>
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-border">
+                <div className="flex justify-end gap-3 pt-4 border-t border-border-2">
                   <Button type="button" variant="outline" onClick={() => setShowAddModal(false)}>
                     Cancel
                   </Button>
@@ -382,7 +389,7 @@ export default function VendorsPage() {
         {showDetailsModal && selectedVendor && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-card rounded-lg shadow-lg max-w-6xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6 border-b border-border flex items-center justify-between">
+              <div className="p-6 border-b border-border-2 flex items-center justify-between">
                 <div>
                   <h2 className="text-xl font-semibold text-foreground">{selectedVendor.name}</h2>
                   <p className="text-sm text-foreground/70">{selectedVendor.legalName}</p>
@@ -448,7 +455,7 @@ export default function VendorsPage() {
                     {getVendorDocuments(selectedVendor.id).map((doc) => (
                       <div
                         key={doc.id}
-                        className="flex items-center justify-between p-4 border border-border rounded-lg"
+                        className="flex items-center justify-between p-4 border border-border-2 rounded-lg"
                       >
                         <div>
                           <p className="font-medium text-foreground">{doc.name}</p>
@@ -470,7 +477,7 @@ export default function VendorsPage() {
                 <TabsContent value="contracts">
                   <div className="space-y-4">
                     {getVendorContracts(selectedVendor.id).map((contract) => (
-                      <div key={contract.id} className="p-4 border border-border rounded-lg">
+                      <div key={contract.id} className="p-4 border border-border-2 rounded-lg">
                         <div className="flex items-center justify-between mb-2">
                           <h3 className="font-medium text-foreground">{contract.name}</h3>
                           <span
@@ -506,25 +513,25 @@ export default function VendorsPage() {
                   {selectedVendor.performance ? (
                     <div className="space-y-6">
                       <div className="grid grid-cols-4 gap-4">
-                        <div className="p-4 border border-border rounded-lg">
+                        <div className="p-4 border border-border-2 rounded-lg">
                           <p className="text-sm text-foreground/70">Overall Score</p>
                           <p className="text-2xl font-bold text-foreground mt-1">
                             {selectedVendor.performance.overallScore.toFixed(1)}
                           </p>
                         </div>
-                        <div className="p-4 border border-border rounded-lg">
+                        <div className="p-4 border border-border-2 rounded-lg">
                           <p className="text-sm text-foreground/70">Quality</p>
                           <p className="text-2xl font-bold text-foreground mt-1">
                             {selectedVendor.performance.qualityScore.toFixed(1)}
                           </p>
                         </div>
-                        <div className="p-4 border border-border rounded-lg">
+                        <div className="p-4 border border-border-2 rounded-lg">
                           <p className="text-sm text-foreground/70">Delivery</p>
                           <p className="text-2xl font-bold text-foreground mt-1">
                             {selectedVendor.performance.deliveryScore.toFixed(1)}
                           </p>
                         </div>
-                        <div className="p-4 border border-border rounded-lg">
+                        <div className="p-4 border border-border-2 rounded-lg">
                           <p className="text-sm text-foreground/70">Service</p>
                           <p className="text-2xl font-bold text-foreground mt-1">
                             {selectedVendor.performance.serviceScore.toFixed(1)}
@@ -532,19 +539,19 @@ export default function VendorsPage() {
                         </div>
                       </div>
                       <div className="grid grid-cols-3 gap-4">
-                        <div className="p-4 border border-border rounded-lg">
+                        <div className="p-4 border border-border-2 rounded-lg">
                           <p className="text-sm text-foreground/70">On-Time Delivery</p>
                           <p className="text-xl font-semibold text-foreground mt-1">
                             {selectedVendor.performance.onTimeDeliveryRate}%
                           </p>
                         </div>
-                        <div className="p-4 border border-border rounded-lg">
+                        <div className="p-4 border border-border-2 rounded-lg">
                           <p className="text-sm text-foreground/70">Defect Rate</p>
                           <p className="text-xl font-semibold text-foreground mt-1">
                             {selectedVendor.performance.defectRate}%
                           </p>
                         </div>
-                        <div className="p-4 border border-border rounded-lg">
+                        <div className="p-4 border border-border-2 rounded-lg">
                           <p className="text-sm text-foreground/70">Response Time</p>
                           <p className="text-xl font-semibold text-foreground mt-1">
                             {selectedVendor.performance.responseTime}h
@@ -560,7 +567,7 @@ export default function VendorsPage() {
                 <TabsContent value="activity">
                   <div className="space-y-4">
                     {getVendorActivities(selectedVendor.id).map((activity) => (
-                      <div key={activity.id} className="p-4 border border-border rounded-lg">
+                      <div key={activity.id} className="p-4 border border-border-2 rounded-lg">
                         <div className="flex items-center justify-between mb-2">
                           <h3 className="font-medium text-foreground">{activity.subject}</h3>
                           <span className="text-sm text-foreground/60">

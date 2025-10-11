@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 
+
 import { getCurrentUser } from "@/lib/auth"
 import {
   getSocialIntegrations,
@@ -14,6 +15,12 @@ import {
   type SocialChannel,
 } from "@/lib/social-integrations"
 import { canUserPerform } from "@/lib/rbac"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function SocialIntegrationsPage() {
   const [user, setUser] = useState(getCurrentUser())
@@ -119,7 +126,7 @@ export default function SocialIntegrationsPage() {
           {channels.map((channel) => {
             const existing = integrations.find((i) => i.channel === channel.id)
             return (
-              <div key={channel.id} className="bg-card rounded-lg border border-border p-6">
+              <div key={channel.id} className="bg-card rounded-lg border border-border-2 p-6">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
                     <div className={`w-12 h-12 rounded-lg ${channel.color} flex items-center justify-center text-2xl`}>
@@ -157,7 +164,7 @@ export default function SocialIntegrationsPage() {
                         <>
                           <button
                             onClick={() => handleEditIntegration(existing)}
-                            className="flex-1 px-3 py-2 text-sm border border-input text-foreground rounded-lg hover:bg-muted"
+                            className="flex-1 px-3 py-2 text-sm border border-2-input text-foreground rounded-lg hover:bg-muted"
                           >
                             Configure
                           </button>
@@ -191,7 +198,7 @@ export default function SocialIntegrationsPage() {
         {showModal && selectedChannel && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-card rounded-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto">
-              <div className="p-6 border-b border-border">
+              <div className="p-6 border-b border-border-2">
                 <h2 className="text-2xl font-bold text-foreground">
                   Configure {selectedChannel.charAt(0).toUpperCase() + selectedChannel.slice(1)} Integration
                 </h2>
@@ -199,7 +206,7 @@ export default function SocialIntegrationsPage() {
 
               <div className="p-6 space-y-6">
                 {/* Instructions */}
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <div className="bg-blue-50 border border-2-blue-200 rounded-lg p-4">
                   <h3 className="font-semibold text-blue-900 mb-2">Setup Instructions:</h3>
                   <ol className="list-decimal list-inside space-y-1 text-sm text-blue-800">
                     {getChannelInstructions(selectedChannel).map((instruction, index) => (
@@ -216,7 +223,7 @@ export default function SocialIntegrationsPage() {
                       type="text"
                       value={formData.name || ""}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                      className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     />
                   </div>
 
@@ -233,7 +240,7 @@ export default function SocialIntegrationsPage() {
                               credentials: { ...formData.credentials, accessToken: e.target.value },
                             })
                           }
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                       <div>
@@ -247,7 +254,7 @@ export default function SocialIntegrationsPage() {
                               credentials: { ...formData.credentials, businessAccountId: e.target.value },
                             })
                           }
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                     </>
@@ -266,7 +273,7 @@ export default function SocialIntegrationsPage() {
                               credentials: { ...formData.credentials, accessToken: e.target.value },
                             })
                           }
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                       <div>
@@ -280,7 +287,7 @@ export default function SocialIntegrationsPage() {
                               credentials: { ...formData.credentials, appId: e.target.value },
                             })
                           }
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                       <div>
@@ -294,7 +301,7 @@ export default function SocialIntegrationsPage() {
                               credentials: { ...formData.credentials, appSecret: e.target.value },
                             })
                           }
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                     </>
@@ -313,7 +320,7 @@ export default function SocialIntegrationsPage() {
                               credentials: { ...formData.credentials, accessToken: e.target.value },
                             })
                           }
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                       <div>
@@ -327,7 +334,7 @@ export default function SocialIntegrationsPage() {
                               credentials: { ...formData.credentials, phoneNumberId: e.target.value },
                             })
                           }
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                       <div>
@@ -341,7 +348,7 @@ export default function SocialIntegrationsPage() {
                               credentials: { ...formData.credentials, businessAccountId: e.target.value },
                             })
                           }
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                     </>
@@ -361,7 +368,7 @@ export default function SocialIntegrationsPage() {
                                 credentials: { ...formData.credentials, smtpHost: e.target.value },
                               })
                             }
-                            className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                            className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                           />
                         </div>
                         <div>
@@ -375,7 +382,7 @@ export default function SocialIntegrationsPage() {
                                 credentials: { ...formData.credentials, smtpPort: Number.parseInt(e.target.value) },
                               })
                             }
-                            className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                            className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                           />
                         </div>
                       </div>
@@ -390,7 +397,7 @@ export default function SocialIntegrationsPage() {
                               credentials: { ...formData.credentials, smtpUser: e.target.value },
                             })
                           }
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                       <div>
@@ -404,7 +411,7 @@ export default function SocialIntegrationsPage() {
                               credentials: { ...formData.credentials, smtpPassword: e.target.value },
                             })
                           }
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                       <div className="grid grid-cols-2 gap-4">
@@ -419,7 +426,7 @@ export default function SocialIntegrationsPage() {
                                 credentials: { ...formData.credentials, imapHost: e.target.value },
                               })
                             }
-                            className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                            className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                           />
                         </div>
                         <div>
@@ -433,7 +440,7 @@ export default function SocialIntegrationsPage() {
                                 credentials: { ...formData.credentials, imapPort: Number.parseInt(e.target.value) },
                               })
                             }
-                            className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                            className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                           />
                         </div>
                       </div>
@@ -453,7 +460,7 @@ export default function SocialIntegrationsPage() {
                               credentials: { ...formData.credentials, apiKey: e.target.value },
                             })
                           }
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                       <div>
@@ -467,7 +474,7 @@ export default function SocialIntegrationsPage() {
                               credentials: { ...formData.credentials, apiSecret: e.target.value },
                             })
                           }
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                       <div>
@@ -481,7 +488,7 @@ export default function SocialIntegrationsPage() {
                               credentials: { ...formData.credentials, phoneNumberId: e.target.value },
                             })
                           }
-                          className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                          className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                         />
                       </div>
                     </>
@@ -496,7 +503,7 @@ export default function SocialIntegrationsPage() {
                       value={formData.webhookUrl || ""}
                       onChange={(e) => setFormData({ ...formData, webhookUrl: e.target.value })}
                       placeholder="https://your-domain.com/api/webhooks/social"
-                      className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                      className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                     />
                   </div>
 
@@ -515,12 +522,12 @@ export default function SocialIntegrationsPage() {
                 </div>
               </div>
 
-              <div className="p-6 border-t border-border flex justify-between">
+              <div className="p-6 border-t border-border-2 flex justify-between">
                 <div className="flex gap-2">
                   <button
                     onClick={handleTest}
                     disabled={testing}
-                    className="px-4 py-2 border border-input text-foreground rounded-lg hover:bg-muted disabled:opacity-50"
+                    className="px-4 py-2 border border-2-input text-foreground rounded-lg hover:bg-muted disabled:opacity-50 transition-all duration-200"
                   >
                     {testing ? "Testing..." : "Test Connection"}
                   </button>
@@ -530,7 +537,7 @@ export default function SocialIntegrationsPage() {
                         handleDelete(formData.id!)
                         setShowModal(false)
                       }}
-                      className="px-4 py-2 border border-red-300 text-red-700 rounded-lg hover:bg-red-50"
+                      className="px-4 py-2 border border-2-red-300 text-red-700 rounded-lg hover:bg-red-50"
                     >
                       Delete
                     </button>
@@ -543,13 +550,13 @@ export default function SocialIntegrationsPage() {
                       setFormData({})
                       setSelectedChannel(null)
                     }}
-                    className="px-4 py-2 border border-input text-foreground rounded-lg hover:bg-muted"
+                    className="px-4 py-2 border border-2-input text-foreground rounded-lg hover:bg-muted"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleSave}
-                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                   >
                     Save Integration
                   </button>

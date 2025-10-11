@@ -25,6 +25,7 @@
 
 import { useState, useMemo } from "react"
 
+
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -32,6 +33,11 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { DataTable } from "@/components/ui/data-table"
 import { showToast } from "@/lib/toast"
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 import {
   CheckCircle,
   Clock,
@@ -464,7 +470,7 @@ export default function VendorOnboardingPage() {
               <select
                 value={stageFilter}
                 onChange={(e) => setStageFilter(e.target.value)}
-                className="px-3 py-2 border border-border rounded-lg bg-background text-foreground"
+                className="px-3 py-2 border border-border-2 rounded-lg bg-background text-foreground"
               >
                 <option value="all">All Stages</option>
                 <option value="application">Application</option>
@@ -603,7 +609,7 @@ export default function VendorOnboardingPage() {
 
                 {/* Actions */}
                 {!["approved", "rejected"].includes(selectedApplication.stage) && (
-                  <div className="flex gap-3 pt-4 border-t border-border">
+                  <div className="flex gap-3 pt-4 border-t border-border-2">
                     <Button className="flex-1" onClick={() => handleProgressStage(selectedApplication.id)}>
                       Move to Next Stage
                     </Button>
@@ -671,7 +677,7 @@ export default function VendorOnboardingPage() {
                   <select
                     id="category"
                     required
-                    className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-border-2 rounded-lg bg-background text-foreground"
                   >
                     <option value="">Select category</option>
                     <option value="IT Services">IT Services</option>

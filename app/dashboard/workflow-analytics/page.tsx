@@ -8,6 +8,13 @@ import { getWorkflows, getWorkflowExecutions } from "@/lib/workflows"
 import type { Workflow } from "@/lib/workflows"
 import { Activity, CheckCircle2, XCircle, Clock, TrendingUp, AlertTriangle } from "lucide-react"
 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
+
 export default function WorkflowAnalyticsPage() {
   const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [selectedWorkflowId, setSelectedWorkflowId] = useState<string | null>(null)
@@ -160,7 +167,7 @@ export default function WorkflowAnalyticsPage() {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-border">
+              <tr className="border-b border-border-2">
                 <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Workflow</th>
                 <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Status</th>
                 <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground">Total Runs</th>
@@ -172,7 +179,7 @@ export default function WorkflowAnalyticsPage() {
             </thead>
             <tbody>
               {workflowStats.map((stat) => (
-                <tr key={stat.workflow.id} className="border-b border-border hover:bg-muted/50">
+                <tr key={stat.workflow.id} className="border-b border-border-2 hover:bg-muted/50">
                   <td className="py-3 px-4">
                     <div>
                       <p className="font-medium text-foreground">{stat.workflow.name}</p>
@@ -221,7 +228,7 @@ export default function WorkflowAnalyticsPage() {
         </h2>
         <div className="space-y-3">
           {filteredExecutions.slice(0, 20).map((execution) => (
-            <div key={execution.id} className="flex items-center justify-between p-4 border border-border rounded-lg">
+            <div key={execution.id} className="flex items-center justify-between p-4 border border-border-2 rounded-lg">
               <div className="flex items-center gap-4 flex-1">
                 <div>
                   {execution.status === "completed" && <CheckCircle2 className="h-5 w-5 text-green-600" />}

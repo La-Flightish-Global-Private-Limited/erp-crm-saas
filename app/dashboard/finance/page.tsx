@@ -2,6 +2,7 @@
 
 import type React from "react"
 
+
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 
@@ -36,6 +37,12 @@ import {
 } from "@/lib/finance"
 import { getConfig, formatCurrency, type CurrencyConfig } from "@/lib/config"
 import { showToast } from "@/lib/toast"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function FinancePage() {
   const router = useRouter()
@@ -346,32 +353,32 @@ export default function FinancePage() {
         <h1 className="text-2xl font-semibold text-foreground">Financial Management</h1>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm font-medium text-foreground/70">Total Revenue</div>
             <div className="text-3xl font-bold text-green-600 dark:text-green-400 mt-2">
               {formatCurrency(stats.totalRevenue, config.baseCurrency, config)}
             </div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm font-medium text-foreground/70">Total Expenses</div>
             <div className="text-3xl font-bold text-red-600 dark:text-red-400 mt-2">
               {formatCurrency(stats.totalExpenses, config.baseCurrency, config)}
             </div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm font-medium text-foreground/70">Net Profit</div>
             <div className="text-3xl font-bold text-foreground mt-2">
               {formatCurrency(stats.netProfit, config.baseCurrency, config)}
             </div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm font-medium text-foreground/70">Outstanding Invoices</div>
             <div className="text-3xl font-bold text-foreground mt-2">{stats.outstandingInvoices}</div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <h3 className="text-lg font-semibold mb-4 text-foreground">Balance Sheet</h3>
             <div className="space-y-2">
               <div className="flex justify-between">
@@ -394,7 +401,7 @@ export default function FinancePage() {
               </div>
             </div>
           </div>
-          <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="bg-card p-6 rounded-lg border border-border-2">
             <h3 className="text-lg font-semibold mb-4 text-foreground">Income Statement</h3>
             <div className="space-y-2">
               <div className="flex justify-between">
@@ -409,7 +416,7 @@ export default function FinancePage() {
                   {formatCurrency(incomeStatement.expenses, config.baseCurrency, config)}
                 </span>
               </div>
-              <div className="flex justify-between border-t pt-2">
+              <div className="flex justify-between border-2-t pt-2">
                 <span className="font-bold text-foreground">Net Income:</span>
                 <span className="font-bold text-foreground">
                   {formatCurrency(incomeStatement.netIncome, config.baseCurrency, config)}
@@ -419,8 +426,8 @@ export default function FinancePage() {
           </div>
         </div>
 
-        <div className="bg-card rounded-lg border border-border">
-          <div className="border-b border-border">
+        <div className="bg-card rounded-lg border border-border-2">
+          <div className="border-b border-border-2">
             <div className="flex space-x-8 px-6">
               {["accounts", "journal", "invoices", "expenses", "tax-rates"].map((tab) => (
                 <button
@@ -472,7 +479,7 @@ export default function FinancePage() {
                         <th className="px-4 py-3 text-left text-xs font-medium text-foreground/70 uppercase">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody className="divide-y divide-border-2">
                       {accounts.map((account, index) => (
                         <tr key={`account-${account.id}-${index}`} className="hover:bg-muted/50">
                           <td className="px-4 py-3 text-sm text-foreground">{account.code}</td>
@@ -509,7 +516,7 @@ export default function FinancePage() {
                 <div className="flex justify-end">
                   <button
                     onClick={handleAddJournalEntry}
-                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                   >
                     New Journal Entry
                   </button>
@@ -535,7 +542,7 @@ export default function FinancePage() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody className="divide-y divide-border-2">
                       {transactions.map((transaction) => (
                         <tr key={transaction.id} className="hover:bg-muted/50">
                           <td className="px-4 py-3 text-sm text-foreground">{transaction.date}</td>
@@ -569,7 +576,7 @@ export default function FinancePage() {
                 <div className="flex justify-end">
                   <button
                     onClick={handleAddInvoice}
-                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                   >
                     Create Invoice
                   </button>
@@ -593,7 +600,7 @@ export default function FinancePage() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody className="divide-y divide-border-2">
                       {invoices.map((invoice) => (
                         <tr key={invoice.id} className="hover:bg-muted/50">
                           <td className="px-4 py-3 text-sm text-foreground">{invoice.invoiceNumber}</td>
@@ -662,7 +669,7 @@ export default function FinancePage() {
                         <th className="px-4 py-3 text-left text-xs font-medium text-foreground/70 uppercase">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody className="divide-y divide-border-2">
                       {expenses.map((expense) => (
                         <tr key={expense.id} className="hover:bg-muted/50">
                           <td className="px-4 py-3 text-sm text-foreground">{expense.date}</td>
@@ -697,7 +704,7 @@ export default function FinancePage() {
                 <div className="flex justify-end">
                   <button
                     onClick={handleAddTaxRate}
-                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                   >
                     Add Tax Rate
                   </button>
@@ -723,7 +730,7 @@ export default function FinancePage() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody className="divide-y divide-border-2">
                       {taxRates.map((taxRate) => (
                         <tr key={taxRate.id} className="hover:bg-muted/50">
                           <td className="px-4 py-3 text-sm text-foreground">{taxRate.name}</td>
@@ -775,7 +782,7 @@ export default function FinancePage() {
       {isAccountModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-md w-full">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <h2 className="text-xl font-semibold text-foreground">Add Account</h2>
             </div>
             <form onSubmit={handleAccountSubmit} className="p-6 space-y-4">
@@ -787,7 +794,7 @@ export default function FinancePage() {
                     required
                     value={formData.code || ""}
                     onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
                 <div className="col-span-2">
@@ -797,7 +804,7 @@ export default function FinancePage() {
                     required
                     value={formData.name || ""}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
               </div>
@@ -808,7 +815,7 @@ export default function FinancePage() {
                   required
                   value={formData.type || ""}
                   onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 >
                   <option value="">Select type</option>
                   <option value="asset">Asset</option>
@@ -827,7 +834,7 @@ export default function FinancePage() {
                   step="0.01"
                   value={formData.balance || 0}
                   onChange={(e) => setFormData({ ...formData, balance: Number.parseFloat(e.target.value) })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -835,13 +842,13 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => setIsAccountModalOpen(false)}
-                  className="px-4 py-2 border border-input rounded-lg text-foreground hover:bg-muted"
+                  className="px-4 py-2 border border-2-input rounded-lg text-foreground hover:bg-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   Create
                 </button>
@@ -854,7 +861,7 @@ export default function FinancePage() {
       {isInvoiceModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <h2 className="text-xl font-semibold text-foreground">
                 {editingInvoice ? "Edit Invoice" : "Create Invoice"}
               </h2>
@@ -867,7 +874,7 @@ export default function FinancePage() {
                     required
                     value={formData.customerId || ""}
                     onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="">Select customer</option>
                     {contacts.map((c) => (
@@ -883,7 +890,7 @@ export default function FinancePage() {
                     required
                     value={formData.currency || config.baseCurrency}
                     onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     {config.currencies.map((curr: CurrencyConfig) => (
                       <option key={curr.code} value={curr.code}>
@@ -902,7 +909,7 @@ export default function FinancePage() {
                     required
                     value={formData.date || ""}
                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
                 <div>
@@ -912,7 +919,7 @@ export default function FinancePage() {
                     required
                     value={formData.dueDate || ""}
                     onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
               </div>
@@ -924,7 +931,7 @@ export default function FinancePage() {
                     required
                     value={formData.tax || 0}
                     onChange={(e) => setFormData({ ...formData, tax: Number.parseFloat(e.target.value) })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     {taxRates.map((rate) => (
                       <option key={rate.id} value={rate.rate}>
@@ -939,7 +946,7 @@ export default function FinancePage() {
                     required
                     value={formData.status || "draft"}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="draft">Draft</option>
                     <option value="sent">Sent</option>
@@ -950,7 +957,7 @@ export default function FinancePage() {
               </div>
 
               {/* Invoice Items */}
-              <div className="border-t pt-4">
+              <div className="border-2-t pt-4">
                 <h3 className="text-base font-semibold mb-4 text-foreground">Invoice Items</h3>
                 <div className="grid grid-cols-4 gap-4 mb-4">
                   <input
@@ -958,7 +965,7 @@ export default function FinancePage() {
                     placeholder="Description"
                     value={formData.itemDescription || ""}
                     onChange={(e) => setFormData({ ...formData, itemDescription: e.target.value })}
-                    className="col-span-1 px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="col-span-1 px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                   <input
                     type="number"
@@ -966,7 +973,7 @@ export default function FinancePage() {
                     placeholder="Qty"
                     value={formData.itemQuantity || 1}
                     onChange={(e) => setFormData({ ...formData, itemQuantity: Number.parseInt(e.target.value) })}
-                    className="px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                   <input
                     type="number"
@@ -975,12 +982,12 @@ export default function FinancePage() {
                     placeholder="Unit Price"
                     value={formData.itemUnitPrice || 0}
                     onChange={(e) => setFormData({ ...formData, itemUnitPrice: Number.parseFloat(e.target.value) })}
-                    className="px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                   <button
                     type="button"
                     onClick={handleAddInvoiceItem}
-                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                   >
                     Add Item
                   </button>
@@ -997,7 +1004,7 @@ export default function FinancePage() {
                         <th className="px-4 py-2 text-left text-xs font-medium text-foreground/70">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody className="divide-y divide-border-2">
                       {invoiceItems.map((item) => (
                         <tr key={item.id}>
                           <td className="px-4 py-2 text-sm text-foreground">{item.description}</td>
@@ -1036,7 +1043,7 @@ export default function FinancePage() {
                       {formatCurrency(invoiceTax, formData.currency || config.baseCurrency, config)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-lg font-bold border-t pt-2">
+                  <div className="flex justify-between text-lg font-bold border-2-t pt-2">
                     <span className="text-foreground">Total:</span>
                     <span className="text-foreground">
                       {formatCurrency(invoiceTotal, formData.currency || config.baseCurrency, config)}
@@ -1049,13 +1056,13 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => setIsInvoiceModalOpen(false)}
-                  className="px-4 py-2 border border-input rounded-lg text-foreground hover:bg-muted"
+                  className="px-4 py-2 border border-2-input rounded-lg text-foreground hover:bg-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   {editingInvoice ? "Update" : "Create"}
                 </button>
@@ -1068,7 +1075,7 @@ export default function FinancePage() {
       {isExpenseModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-md w-full">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <h2 className="text-xl font-semibold text-foreground">
                 {editingExpense ? "Edit Expense" : "Add Expense"}
               </h2>
@@ -1082,7 +1089,7 @@ export default function FinancePage() {
                     required
                     value={formData.date || ""}
                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
                 <div>
@@ -1092,7 +1099,7 @@ export default function FinancePage() {
                     required
                     value={formData.category || ""}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
               </div>
@@ -1105,7 +1112,7 @@ export default function FinancePage() {
                     required
                     value={formData.vendor || ""}
                     onChange={(e) => setFormData({ ...formData, vendor: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
                 <div>
@@ -1116,7 +1123,7 @@ export default function FinancePage() {
                     step="0.01"
                     value={formData.amount || ""}
                     onChange={(e) => setFormData({ ...formData, amount: Number.parseFloat(e.target.value) })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
               </div>
@@ -1127,7 +1134,7 @@ export default function FinancePage() {
                   required
                   value={formData.paymentMethod || ""}
                   onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 >
                   <option value="">Select method</option>
                   <option value="Cash">Cash</option>
@@ -1144,7 +1151,7 @@ export default function FinancePage() {
                   value={formData.description || ""}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   rows={3}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -1152,13 +1159,13 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => setIsExpenseModalOpen(false)}
-                  className="px-4 py-2 border border-input rounded-lg text-foreground hover:bg-muted"
+                  className="px-4 py-2 border border-2-input rounded-lg text-foreground hover:bg-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   {editingExpense ? "Update" : "Create"}
                 </button>
@@ -1171,7 +1178,7 @@ export default function FinancePage() {
       {isJournalModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <h2 className="text-xl font-semibold text-foreground">New Journal Entry</h2>
             </div>
             <form onSubmit={handleJournalSubmit} className="p-6 space-y-4">
@@ -1183,7 +1190,7 @@ export default function FinancePage() {
                     required
                     value={formData.date || ""}
                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
                 <div>
@@ -1193,7 +1200,7 @@ export default function FinancePage() {
                     value={formData.reference || ""}
                     onChange={(e) => setFormData({ ...formData, reference: e.target.value })}
                     placeholder="Auto-generated"
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                 </div>
                 <div>
@@ -1202,7 +1209,7 @@ export default function FinancePage() {
                     required
                     value={formData.status || "draft"}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="draft">Draft</option>
                     <option value="posted">Posted</option>
@@ -1216,17 +1223,17 @@ export default function FinancePage() {
                   value={formData.description || ""}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   rows={2}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
-              <div className="border-t pt-4">
+              <div className="border-2-t pt-4">
                 <h3 className="text-base font-semibold mb-4 text-foreground">Journal Lines</h3>
                 <div className="grid grid-cols-5 gap-4 mb-4">
                   <select
                     value={formData.journalAccountId || ""}
                     onChange={(e) => setFormData({ ...formData, journalAccountId: e.target.value })}
-                    className="col-span-2 px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="col-span-2 px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   >
                     <option value="">Select account</option>
                     {accounts.map((a) => (
@@ -1241,7 +1248,7 @@ export default function FinancePage() {
                     placeholder="Debit"
                     value={formData.journalDebit || ""}
                     onChange={(e) => setFormData({ ...formData, journalDebit: e.target.value, journalCredit: "" })}
-                    className="px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                   <input
                     type="number"
@@ -1249,12 +1256,12 @@ export default function FinancePage() {
                     placeholder="Credit"
                     value={formData.journalCredit || ""}
                     onChange={(e) => setFormData({ ...formData, journalCredit: e.target.value, journalDebit: "" })}
-                    className="px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                    className="px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                   />
                   <button
                     type="button"
                     onClick={handleAddJournalLine}
-                    className="px-4 py-2 border border-input rounded-lg text-foreground hover:bg-muted"
+                    className="px-4 py-2 border border-2-input rounded-lg text-foreground hover:bg-muted transition-all duration-200"
                   >
                     Add
                   </button>
@@ -1270,7 +1277,7 @@ export default function FinancePage() {
                         <th className="px-4 py-2 text-left text-xs font-medium text-foreground/70">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody className="divide-y divide-border-2">
                       {journalEntries.map((entry) => (
                         <tr key={entry.id}>
                           <td className="px-4 py-2 text-sm text-foreground">{entry.accountName}</td>
@@ -1314,7 +1321,7 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => setIsJournalModalOpen(false)}
-                  className="px-4 py-2 border border-input rounded-lg text-foreground hover:bg-muted"
+                  className="px-4 py-2 border border-2-input rounded-lg text-foreground hover:bg-muted"
                 >
                   Cancel
                 </button>
@@ -1334,7 +1341,7 @@ export default function FinancePage() {
       {isTaxRateModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-md w-full">
-            <div className="p-6 border-b border-border">
+            <div className="p-6 border-b border-border-2">
               <h2 className="text-xl font-semibold text-foreground">
                 {editingTaxRate ? "Edit Tax Rate" : "Add Tax Rate"}
               </h2>
@@ -1348,7 +1355,7 @@ export default function FinancePage() {
                   value={formData.name || ""}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g., Standard VAT"
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -1362,7 +1369,7 @@ export default function FinancePage() {
                   max="100"
                   value={formData.rate || 0}
                   onChange={(e) => setFormData({ ...formData, rate: Number.parseFloat(e.target.value) })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -1373,7 +1380,7 @@ export default function FinancePage() {
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   rows={2}
                   placeholder="Optional description"
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 />
               </div>
 
@@ -1383,7 +1390,7 @@ export default function FinancePage() {
                   id="isDefault"
                   checked={formData.isDefault || false}
                   onChange={(e) => setFormData({ ...formData, isDefault: e.target.checked })}
-                  className="rounded border-input"
+                  className="rounded border-2-input"
                 />
                 <label htmlFor="isDefault" className="text-sm text-foreground">
                   Set as default tax rate
@@ -1396,7 +1403,7 @@ export default function FinancePage() {
                   required
                   value={formData.status || "active"}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-lg bg-background text-foreground"
+                  className="w-full px-3 py-2 border border-2-input rounded-lg bg-background text-foreground"
                 >
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
@@ -1407,13 +1414,13 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => setIsTaxRateModalOpen(false)}
-                  className="px-4 py-2 border border-input rounded-lg text-foreground hover:bg-muted"
+                  className="px-4 py-2 border border-2-input rounded-lg text-foreground hover:bg-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200"
                 >
                   {editingTaxRate ? "Update" : "Create"}
                 </button>
@@ -1426,7 +1433,7 @@ export default function FinancePage() {
       {selectedInvoice && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-border flex justify-between items-center">
+            <div className="p-6 border-b border-border-2 flex justify-between items-center">
               <div>
                 <h2 className="text-xl font-semibold text-foreground">Payment Tracking</h2>
                 <p className="text-sm text-foreground/70 mt-1">

@@ -6,30 +6,81 @@ import { useRouter } from "next/navigation"
 import { getCurrentUser, getCurrentTenant, type User } from "@/lib/auth"
 import { Permission, userHasPermission } from "@/lib/rbac"
 
-import { getContacts, saveContact, deleteContact, type Contact } from "@/lib/crm"
+import { getContacts, saveContact, deleteContact, getContactActivities, saveContactActivity, findDuplicateContacts, INDUSTRY_OPTIONS, COMPANY_SIZE_OPTIONS, contactTypeColors, contactStatusColors, type Contact, type ContactActivity } from "@/lib/crm"
 import { dataSync } from "@/lib/realtime-fixes"
 import { DataMapper } from "@/lib/data-mapping"
 import { DataTable, type Column } from "@/components/ui/data-table"
-import { ViewToggle } from "@/components/ui/view-toggle"
-import { FilterPanel, type FilterOption } from "@/components/ui/filter-panel"
 import { BulkActions } from "@/components/ui/bulk-actions"
 import { getConfig, type FieldConfig } from "@/lib/config"
 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+import { Eye, Edit, Mail, Phone, Trash2 } from "lucide-react"
+
+/**
+ * ContactsPage Component
+ * 
+ * Comprehensive contact management system for ERP-CRM SaaS
+ * Features:
+ * - Multi-channel contact capture (Website, Social Media, WhatsApp, etc.)
+ * - Contact lifecycle management (Lead → Contact → Customer)
+ * - Activity timeline tracking
+ * - Duplicate detection
+ * - Custom fields support
+ * - Real-time synchronization
+ * - Social media integration
+ * - Bulk operations
+ * - Configurable fields and labels
+ */
 export default function ContactsPage() {
   const router = useRouter()
+  
+  // User and authentication state
   const [currentUser, setCurrentUser] = useState<User | null>(null)
+  
+  // Contact data state
   const [contacts, setContacts] = useState<Contact[]>([])
   const [filteredContacts, setFilteredContacts] = useState<Contact[]>([])
   const [loading, setLoading] = useState(true)
+  
+  // Modal and form state
   const [modalVisible, setModalVisible] = useState(false)
   const [editingContact, setEditingContact] = useState<Contact | null>(null)
   const [formData, setFormData] = useState<Partial<Contact>>({})
+  
+  // View and selection state
   const [view, setView] = useState<"list" | "grid">("list")
   const [selectedContacts, setSelectedContacts] = useState<string[]>([])
-  const [filters, setFilters] = useState<Record<string, any>>({})
+  const [filters, setFilters] = useState<FilterValues>({})
+  const [sortConfig, setSortConfig] = useState<SortConfig | null>(null)
+  
+  // Configuration state
   const [config, setConfig] = useState(getConfig())
   const [contactFields, setContactFields] = useState<FieldConfig[]>([])
+  const [customFields, setCustomFields] = useState<Array<{key: string, label: string, type: string}>>([])
+  
+  // Contact detail view state
+  const [viewingContact, setViewingContact] = useState<Contact | null>(null)
+  const [activities, setActivities] = useState<ContactActivity[]>([])
+  
+  // Activity modal state
+  const [activityModalVisible, setActivityModalVisible] = useState(false)
+  const [activityFormData, setActivityFormData] = useState<Partial<ContactActivity>>({})
+  
+  // Duplicate detection state
+  const [duplicates, setDuplicates] = useState<Contact[]>([])
+  const [showDuplicateWarning, setShowDuplicateWarning] = useState(false)
 
+  /**
+   * Initialize component
+   * - Verify user authentication
+   * - Load contacts for current tenant
+   * - Load field configuration
+   * - Load custom fields
+   */
   useEffect(() => {
     const user = getCurrentUser()
     if (!user) {
@@ -39,14 +90,25 @@ export default function ContactsPage() {
     setCurrentUser(user)
     loadContacts(user.tenantId)
 
+    // Load configurable fields from app configuration
     const appConfig = getConfig()
     setConfig(appConfig)
     const contactModule = appConfig.modules.find((m) => m.id === "contacts")
     if (contactModule) {
       setContactFields(contactModule.fields.filter((f) => f.visible))
     }
+    
+    // Load custom fields defined by user
+    const savedCustomFields = localStorage.getItem('contact_custom_fields')
+    if (savedCustomFields) {
+      setCustomFields(JSON.parse(savedCustomFields))
+    }
   }, [router])
 
+  /**
+   * Load contacts for the current tenant
+   * Fetches from localStorage (in production, this would be an API call)
+   */
   const loadContacts = (tenantId: string) => {
     setLoading(true)
     const data = getContacts(tenantId)
@@ -55,67 +117,158 @@ export default function ContactsPage() {
     setLoading(false)
   }
 
+  /**
+   * Apply comprehensive filters and sorting to contact list
+   */
   useEffect(() => {
-    let filtered = [...contacts]
+    // Apply filters
+    let filtered = applyFilters(
+      contacts,
+      filters,
+      ["firstName", "lastName", "email", "company", "phone", "city", "country", "industry"]
+    )
 
-    if (filters.city) {
-      filtered = filtered.filter((c) => c.city?.toLowerCase().includes(filters.city.toLowerCase()))
-    }
-    if (filters.country) {
-      filtered = filtered.filter((c) => c.country?.toLowerCase().includes(filters.country.toLowerCase()))
-    }
-    if (filters.company) {
-      filtered = filtered.filter((c) => c.company?.toLowerCase().includes(filters.company.toLowerCase()))
+    // Apply sorting
+    if (sortConfig) {
+      filtered = sortData(filtered, sortConfig)
     }
 
     setFilteredContacts(filtered)
-  }, [filters, contacts])
+  }, [filters, contacts, sortConfig])
 
+  /**
+   * Open modal to add new contact
+   * Resets form state and duplicate warnings
+   */
   const handleAdd = () => {
     setEditingContact(null)
     setFormData({})
+    setShowDuplicateWarning(false)
+    setDuplicates([])
     setModalVisible(true)
   }
 
+  /**
+   * Open modal to edit existing contact
+   * Pre-fills form with contact data
+   */
   const handleEdit = (contact: Contact) => {
     setEditingContact(contact)
     setFormData(contact)
+    setShowDuplicateWarning(false)
+    setDuplicates([])
     setModalVisible(true)
   }
 
+  /**
+   * Open detailed contact view with activity timeline
+   * Loads all activities for the contact
+   */
+  const handleView = (contact: Contact) => {
+    setViewingContact(contact)
+    const contactActivities = getContactActivities(contact.id)
+    setActivities(contactActivities)
+  }
+
+  /**
+   * Open modal to add activity to current contact
+   */
+  const handleAddActivity = () => {
+    setActivityFormData({})
+    setActivityModalVisible(true)
+  }
+
+  /**
+   * Submit new activity for contact
+   * Updates last contacted timestamp and syncs in real-time
+   */
+  const handleSubmitActivity = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!viewingContact || !currentUser) return
+
+    // Create activity record
+    const activity: ContactActivity = {
+      id: `activity_${Date.now()}`,
+      contactId: viewingContact.id,
+      tenantId: currentUser.tenantId,
+      type: activityFormData.type || "note",
+      title: activityFormData.title || "",
+      description: activityFormData.description || "",
+      direction: activityFormData.direction,
+      duration: activityFormData.duration,
+      metadata: activityFormData.metadata,
+      createdAt: new Date().toISOString(),
+      createdBy: currentUser.id,
+    }
+
+    // Save activity
+    saveContactActivity(activity)
+    setActivities([activity, ...activities])
+    setActivityModalVisible(false)
+    
+    // Update contact's last contacted timestamp
+    const updatedContact = { ...viewingContact, lastContactedAt: new Date().toISOString() }
+    saveContact(updatedContact)
+    
+    // Real-time sync: Broadcast contact update
+    dataSync.syncUpdate('contacts', updatedContact.id, updatedContact)
+    
+    setViewingContact(updatedContact)
+  }
+
+  /**
+   * Delete contact with confirmation
+   * Triggers real-time sync to notify other users
+   */
   const handleDelete = (contactId: string) => {
     if (confirm("Are you sure you want to delete this contact?")) {
       deleteContact(contactId)
+      // Real-time sync: Broadcast delete event to other connected clients
       dataSync.syncDelete('contacts', contactId)
       loadContacts(currentUser!.tenantId)
     }
   }
 
+  /**
+   * Bulk delete selected contacts
+   * Confirms before deletion and syncs each delete
+   */
   const handleBulkDelete = () => {
     if (confirm(`Are you sure you want to delete ${selectedContacts.length} contacts?`)) {
-      selectedContacts.forEach((id) => deleteContact(id))
+      selectedContacts.forEach((id) => {
+        deleteContact(id)
+        // Real-time sync for each deleted contact
+        dataSync.syncDelete('contacts', id)
+      })
       setSelectedContacts([])
       loadContacts(currentUser!.tenantId)
     }
   }
 
+  /**
+   * Export contacts to CSV
+   * Exports selected contacts or all filtered contacts
+   */
   const handleExport = () => {
     const dataToExport =
       selectedContacts.length > 0 ? contacts.filter((c) => selectedContacts.includes(c.id)) : filteredContacts
 
+    // Build CSV with headers and data
     const csv = [
-      ["First Name", "Last Name", "Email", "Phone", "Company", "Position", "City", "Country"].join(","),
+      ["First Name", "Last Name", "Email", "Phone", "Company", "Position", "Type", "Status", "City", "Country", "Industry"].join(","),
       ...dataToExport.map((c) =>
-        [c.firstName, c.lastName, c.email, c.phone, c.company, c.position, c.city, c.country].join(","),
+        [c.firstName, c.lastName, c.email, c.phone, c.company, c.position, c.type, c.status, c.city, c.country, c.industry || ""].join(","),
       ),
     ].join("\n")
 
+    // Trigger download
     const blob = new Blob([csv], { type: "text/csv" })
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a")
     a.href = url
     a.download = `contacts-${new Date().toISOString().split("T")[0]}.csv`
     a.click()
+    URL.revokeObjectURL(url)
   }
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -123,8 +276,31 @@ export default function ContactsPage() {
     const tenant = getCurrentTenant()
     if (!tenant || !currentUser) return
 
+    // Check for duplicates only for new contacts
+    if (!editingContact) {
+      const potentialDuplicates = findDuplicateContacts(formData, tenant.id)
+      if (potentialDuplicates.length > 0 && !showDuplicateWarning) {
+        setDuplicates(potentialDuplicates)
+        setShowDuplicateWarning(true)
+        return
+      }
+    }
+
+    // Build custom fields object from form data
+    const customFieldsData: Record<string, any> = {}
+    customFields.forEach(field => {
+      if (formData[field.key as keyof Contact] !== undefined) {
+        customFieldsData[field.key] = formData[field.key as keyof Contact]
+      }
+    })
+
     const contact: Contact = editingContact
-      ? { ...editingContact, ...formData, updatedAt: new Date().toISOString() }
+      ? { 
+          ...editingContact, 
+          ...formData, 
+          customFields: { ...editingContact.customFields, ...customFieldsData },
+          updatedAt: new Date().toISOString() 
+        }
       : {
           id: `contact_${Date.now()}`,
           tenantId: tenant.id,
@@ -139,6 +315,20 @@ export default function ContactsPage() {
           country: formData.country || "",
           notes: formData.notes || "",
           tags: formData.tags || [],
+          type: (formData.type as any) || "contact",
+          status: (formData.status as any) || "active",
+          source: (formData.source as any) || "other",
+          assignedTo: formData.assignedTo,
+          website: formData.website,
+          linkedin: formData.linkedin,
+          twitter: formData.twitter,
+          facebook: formData.facebook,
+          instagram: formData.instagram,
+          whatsapp: formData.whatsapp,
+          industry: formData.industry,
+          companySize: formData.companySize,
+          revenue: formData.revenue,
+          customFields: customFieldsData,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           createdBy: currentUser.id,
@@ -146,7 +336,7 @@ export default function ContactsPage() {
 
     saveContact(contact)
     
-    // Real-time sync
+    // Real-time sync with proper event type
     if (editingContact) {
       dataSync.syncUpdate('contacts', contact.id, contact)
     } else {
@@ -154,12 +344,17 @@ export default function ContactsPage() {
     }
     
     setModalVisible(false)
+    setShowDuplicateWarning(false)
+    setDuplicates([])
     loadContacts(currentUser.tenantId)
   }
 
+  // Render form field based on field configuration
   const renderFormField = (field: FieldConfig) => {
     const fieldKey = field.id as keyof Contact
     const value = formData[fieldKey] || ""
+
+    const inputClass = "w-full rounded-lg border border-input px-3 py-2 bg-background text-foreground focus:border-ring focus:outline-none"
 
     switch (field.type) {
       case "email":
@@ -169,7 +364,30 @@ export default function ContactsPage() {
             required={field.required}
             value={value as string}
             onChange={(e) => setFormData({ ...formData, [field.id]: e.target.value })}
-            className="w-full rounded-lg border border-input px-3 py-2 bg-background text-foreground focus:border-ring focus:outline-none"
+            placeholder={field.placeholder}
+            className={inputClass}
+          />
+        )
+      case "tel":
+        return (
+          <input
+            type="tel"
+            required={field.required}
+            value={value as string}
+            onChange={(e) => setFormData({ ...formData, [field.id]: e.target.value })}
+            placeholder={field.placeholder}
+            className={inputClass}
+          />
+        )
+      case "url":
+        return (
+          <input
+            type="url"
+            required={field.required}
+            value={value as string}
+            onChange={(e) => setFormData({ ...formData, [field.id]: e.target.value })}
+            placeholder={field.placeholder}
+            className={inputClass}
           />
         )
       case "number":
@@ -179,7 +397,8 @@ export default function ContactsPage() {
             required={field.required}
             value={value as string}
             onChange={(e) => setFormData({ ...formData, [field.id]: e.target.value })}
-            className="w-full rounded-lg border border-input px-3 py-2 bg-background text-foreground focus:border-ring focus:outline-none"
+            placeholder={field.placeholder}
+            className={inputClass}
           />
         )
       case "date":
@@ -189,7 +408,7 @@ export default function ContactsPage() {
             required={field.required}
             value={value as string}
             onChange={(e) => setFormData({ ...formData, [field.id]: e.target.value })}
-            className="w-full rounded-lg border border-input px-3 py-2 bg-background text-foreground focus:border-ring focus:outline-none"
+            className={inputClass}
           />
         )
       case "select":
@@ -198,7 +417,7 @@ export default function ContactsPage() {
             required={field.required}
             value={value as string}
             onChange={(e) => setFormData({ ...formData, [field.id]: e.target.value })}
-            className="w-full rounded-lg border border-input px-3 py-2 bg-background text-foreground focus:border-ring focus:outline-none"
+            className={inputClass}
           >
             <option value="">Select {field.label}</option>
             {field.options?.map((option) => (
@@ -215,7 +434,8 @@ export default function ContactsPage() {
             rows={4}
             value={value as string}
             onChange={(e) => setFormData({ ...formData, [field.id]: e.target.value })}
-            className="w-full rounded-lg border border-input px-3 py-2 bg-background text-foreground focus:border-ring focus:outline-none"
+            placeholder={field.placeholder}
+            className={inputClass}
           />
         )
       default:
@@ -225,13 +445,37 @@ export default function ContactsPage() {
             required={field.required}
             value={value as string}
             onChange={(e) => setFormData({ ...formData, [field.id]: e.target.value })}
-            className="w-full rounded-lg border border-input px-3 py-2 bg-background text-foreground focus:border-ring focus:outline-none"
+            placeholder={field.placeholder}
+            className={inputClass}
           />
         )
     }
   }
 
   const canManage = userHasPermission(currentUser, Permission.MANAGE_CONTACTS)
+
+  // Filter fields configuration
+  const filterFields: FilterField[] = [
+    { key: "type", label: "Type", type: "select", options: ["lead", "contact", "customer", "partner", "vendor"] },
+    { key: "status", label: "Status", type: "select", options: ["active", "inactive", "blocked"] },
+    { key: "source", label: "Source", type: "select", options: ["website", "referral", "social_media", "email", "cold_call", "event", "import", "other"] },
+    { key: "industry", label: "Industry", type: "select", options: INDUSTRY_OPTIONS },
+    { key: "companySize", label: "Company Size", type: "select", options: COMPANY_SIZE_OPTIONS },
+    { key: "city", label: "City", type: "text", placeholder: "Filter by city" },
+    { key: "country", label: "Country", type: "text", placeholder: "Filter by country" },
+    { key: "created", label: "Created Date", type: "daterange" },
+    { key: "lastContacted", label: "Last Contacted", type: "daterange" },
+  ]
+
+  // Sort options configuration
+  const sortOptions = [
+    { key: "firstName", label: "First Name" },
+    { key: "lastName", label: "Last Name" },
+    { key: "email", label: "Email" },
+    { key: "company", label: "Company" },
+    { key: "createdAt", label: "Created Date" },
+    { key: "lastContactedAt", label: "Last Contacted" },
+  ]
 
   const columns: Column<Contact>[] = [
     {
@@ -249,7 +493,7 @@ export default function ContactsPage() {
               setSelectedContacts(selectedContacts.filter((id) => id !== contact.id))
             }
           }}
-          className="w-4 h-4 rounded border-gray-300 dark:border-gray-600"
+          className="w-4 h-4 rounded border-2-gray-300 dark:border-2-gray-600"
           onClick={(e) => e.stopPropagation()}
         />
       ),
@@ -280,13 +524,37 @@ export default function ContactsPage() {
       label: "Position",
       sortable: false,
     },
+    {
+      key: "type",
+      label: "Type",
+      sortable: true,
+      render: (contact) => {
+        const colors = contactTypeColors[contact.type] || { bg: "#f3f4f6", text: "#374151" }
+        return (
+          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium capitalize"
+            style={{ backgroundColor: colors.bg, color: colors.text }}>
+            {contact.type}
+          </span>
+        )
+      },
+    },
+    {
+      key: "status",
+      label: "Status",
+      sortable: true,
+      render: (contact) => {
+        const colors = contactStatusColors[contact.status] || { bg: "#f3f4f6", text: "#6b7280" }
+        return (
+          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium capitalize"
+            style={{ backgroundColor: colors.bg, color: colors.text }}>
+            {contact.status}
+          </span>
+        )
+      },
+    },
   ]
 
-  const filterOptions: FilterOption[] = [
-    { key: "city", label: "City", type: "text" },
-    { key: "country", label: "Country", type: "text" },
-    { key: "company", label: "Company", type: "text" },
-  ]
+
 
   if (!currentUser) return null
 
@@ -298,18 +566,23 @@ export default function ContactsPage() {
             <p className="text-muted-foreground mt-1">Manage your customer contacts</p>
           </div>
           <div className="flex gap-3">
-            <ViewToggle view={view} onViewChange={setView} />
-            <FilterPanel filters={filterOptions} onFilterChange={setFilters} onClear={() => setFilters({})} />
+            <DataViewControls
+              view={view}
+              onViewChange={setView}
+              sortConfig={sortConfig}
+              onSortChange={setSortConfig}
+              sortOptions={sortOptions}
+            />
             <button
               onClick={handleExport}
-              className="px-4 py-2 border border-border rounded-lg bg-card text-foreground hover:bg-accent transition-colors"
+              className="px-4 py-2 border-2 border-border rounded-lg bg-card text-foreground hover:bg-accent transition-all duration-200 font-medium"
             >
               Export
             </button>
             {canManage && (
               <button
                 onClick={handleAdd}
-                className="rounded-lg bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 font-medium"
+                className="rounded-lg bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 font-medium transition-all duration-200"
               >
                 + Add Contact
               </button>
@@ -317,38 +590,74 @@ export default function ContactsPage() {
           </div>
         </div>
 
+        <AdvancedFilters
+          fields={filterFields}
+          values={filters}
+          onChange={setFilters}
+          onClear={() => setFilters({})}
+          searchPlaceholder="Search contacts by name, email, company, phone..."
+        />
+
         {view === "list" ? (
           <DataTable
             data={filteredContacts}
             columns={columns}
             searchKeys={["firstName", "lastName", "email", "company"]}
-            onRowClick={canManage ? handleEdit : undefined}
-            actions={
-              canManage
-                ? (contact) => (
-                    <div className="flex gap-3">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          handleEdit(contact)
-                        }}
-                        className="text-primary hover:underline font-medium"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          handleDelete(contact.id)
-                        }}
-                        className="text-destructive hover:underline font-medium"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  )
-                : undefined
-            }
+            onRowClick={handleView}
+            actions={(contact) => (
+              <div className="flex gap-1">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleView(contact)
+                  }}
+                  className="p-1 text-primary hover:bg-primary/10 rounded"
+                  title="View Details"
+                >
+                  <Eye className="w-4 h-4" />
+                </button>
+                {canManage && (
+                  <>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleEdit(contact)
+                      }}
+                      className="p-1 text-primary hover:bg-primary/10 rounded"
+                      title="Edit Contact"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </button>
+                    <a
+                      href={`mailto:${contact.email}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="p-1 text-primary hover:bg-primary/10 rounded inline-block"
+                      title="Send Email"
+                    >
+                      <Mail className="w-4 h-4" />
+                    </a>
+                    <a
+                      href={`tel:${contact.phone}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="p-1 text-primary hover:bg-primary/10 rounded inline-block"
+                      title="Call"
+                    >
+                      <Phone className="w-4 h-4" />
+                    </a>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleDelete(contact.id)
+                      }}
+                      className="p-1 text-destructive hover:bg-destructive/10 rounded"
+                      title="Delete Contact"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
             emptyMessage="No contacts found"
           />
         ) : (
@@ -356,8 +665,8 @@ export default function ContactsPage() {
             {filteredContacts.map((contact) => (
               <div
                 key={contact.id}
-                className="bg-card border border-border rounded-lg p-6 hover:shadow-lg transition-shadow cursor-pointer"
-                onClick={() => canManage && handleEdit(contact)}
+                className="bg-card border-2 border-2-border-2 rounded-lg p-6 hover:shadow-lg hover:border-2-primary/50 transition-all duration-200 cursor-pointer"
+                onClick={() => handleView(contact)}
               >
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex-1 min-w-0">
@@ -376,7 +685,7 @@ export default function ContactsPage() {
                         setSelectedContacts(selectedContacts.filter((id) => id !== contact.id))
                       }
                     }}
-                    className="w-4 h-4 rounded border-border"
+                    className="w-4 h-4 rounded border-2-border-2"
                     onClick={(e) => e.stopPropagation()}
                   />
                 </div>
@@ -426,16 +735,272 @@ export default function ContactsPage() {
 
         <BulkActions selectedCount={selectedContacts.length} onDelete={handleBulkDelete} onExport={handleExport} />
 
-        {modalVisible && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-card shadow-xl">
-              <div className="border-b border-border px-6 py-4">
+        {viewingContact && (
+          <Modal
+            isOpen={!!viewingContact}
+            onClose={() => setViewingContact(null)}
+            size="2xl"
+            showCloseButton={false}
+          >
+            <div className="border-2-b border-2-border-2 pb-4 mb-6 flex justify-between items-center">
+              <div>
                 <h2 className="text-xl font-bold text-foreground">
-                  {editingContact ? "Edit Contact" : "Add New Contact"}
+                  {viewingContact.firstName} {viewingContact.lastName}
                 </h2>
+                <p className="text-sm text-muted-foreground">{viewingContact.position} at {viewingContact.company}</p>
               </div>
-              <form onSubmit={handleSubmit} className="p-6">
+              <button onClick={() => setViewingContact(null)} className="text-muted-foreground hover:text-foreground transition-colors p-2 rounded-md hover:bg-accent">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="md:col-span-2 space-y-6">
+                  <div className="bg-muted/50 rounded-lg p-4">
+                    <h3 className="font-semibold text-foreground mb-3">Contact Information</h3>
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      <div><span className="text-muted-foreground">Email:</span> {viewingContact.email}</div>
+                      <div><span className="text-muted-foreground">Phone:</span> {viewingContact.phone}</div>
+                      <div><span className="text-muted-foreground">Type:</span> <span className="capitalize">{viewingContact.type}</span></div>
+                      <div><span className="text-muted-foreground">Status:</span> <span className="capitalize">{viewingContact.status}</span></div>
+                      <div><span className="text-muted-foreground">Source:</span> <span className="capitalize">{viewingContact.source?.replace('_', ' ')}</span></div>
+                      {viewingContact.industry && <div><span className="text-muted-foreground">Industry:</span> {viewingContact.industry}</div>}
+                    </div>
+                  </div>
+
+                  {(viewingContact.linkedin || viewingContact.twitter || viewingContact.facebook || viewingContact.instagram || viewingContact.whatsapp) && (
+                    <div className="bg-muted/50 rounded-lg p-4">
+                      <h3 className="font-semibold text-foreground mb-3">Social Media</h3>
+                      <div className="flex gap-3">
+                        {viewingContact.linkedin && <a href={viewingContact.linkedin} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">LinkedIn</a>}
+                        {viewingContact.twitter && <a href={viewingContact.twitter} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">Twitter</a>}
+                        {viewingContact.facebook && <a href={viewingContact.facebook} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline">Facebook</a>}
+                        {viewingContact.instagram && <a href={viewingContact.instagram} target="_blank" rel="noopener noreferrer" className="text-pink-600 hover:underline">Instagram</a>}
+                        {viewingContact.whatsapp && <a href={`https://wa.me/${viewingContact.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-green-600 hover:underline">WhatsApp</a>}
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <div className="flex justify-between items-center mb-3">
+                      <h3 className="font-semibold text-foreground">Activity Timeline</h3>
+                      <button onClick={handleAddActivity} className="text-sm px-3 py-1 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200">
+                        + Add Activity
+                      </button>
+                    </div>
+                    <div className="space-y-3">
+                      {activities.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">No activities yet</p>
+                      ) : (
+                        activities.map((activity) => (
+                          <div key={activity.id} className="border-2-l-2 border-2-primary pl-4 pb-3">
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <p className="font-medium text-foreground">{activity.title}</p>
+                                <p className="text-sm text-muted-foreground mt-1">{activity.description}</p>
+                              </div>
+                              <span className="text-xs text-muted-foreground">
+                                {new Date(activity.createdAt).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <div className="flex gap-2 mt-2">
+                              <span className="text-xs px-2 py-1 bg-muted rounded capitalize">{activity.type}</span>
+                              {activity.direction && <span className="text-xs px-2 py-1 bg-muted rounded capitalize">{activity.direction}</span>}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  {canManage && (
+                    <button
+                      onClick={() => {
+                        setViewingContact(null)
+                        handleEdit(viewingContact)
+                      }}
+                      className="w-full px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                    >
+                      Edit Contact
+                    </button>
+                  )}
+                  
+                  <div className="bg-muted/50 rounded-lg p-4">
+                    <h3 className="font-semibold text-foreground mb-2">Quick Actions</h3>
+                    <div className="space-y-2">
+                      <a href={`mailto:${viewingContact.email}`} className="block text-sm text-primary hover:underline">Send Email</a>
+                      <a href={`tel:${viewingContact.phone}`} className="block text-sm text-primary hover:underline">Call</a>
+                      {viewingContact.whatsapp && (
+                        <a href={`https://wa.me/${viewingContact.whatsapp}`} target="_blank" rel="noopener noreferrer" className="block text-sm text-primary hover:underline">WhatsApp</a>
+                      )}
+                    </div>
+                  </div>
+
+                  {viewingContact.tags && viewingContact.tags.length > 0 && (
+                    <div className="bg-muted/50 rounded-lg p-4">
+                      <h3 className="font-semibold text-foreground mb-2">Tags</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {viewingContact.tags.map((tag, idx) => (
+                          <span key={idx} className="text-xs px-2 py-1 bg-primary/10 text-primary rounded">{tag}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+          </Modal>
+        )}
+
+        <Modal
+          isOpen={activityModalVisible}
+          onClose={() => setActivityModalVisible(false)}
+          title="Add Activity"
+          size="md"
+        >
+          <form onSubmit={handleSubmitActivity} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-2">Type *</label>
+                  <select
+                    required
+                    value={activityFormData.type || ""}
+                    onChange={(e) => setActivityFormData({ ...activityFormData, type: e.target.value as any })}
+                    className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                  >
+                    <option value="">Select type</option>
+                    <option value="email">Email</option>
+                    <option value="call">Call</option>
+                    <option value="meeting">Meeting</option>
+                    <option value="note">Note</option>
+                    <option value="task">Task</option>
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="social">Social Media</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-2">Title *</label>
+                  <input
+                    type="text"
+                    required
+                    value={activityFormData.title || ""}
+                    onChange={(e) => setActivityFormData({ ...activityFormData, title: e.target.value })}
+                    className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-2">Description</label>
+                  <textarea
+                    rows={3}
+                    value={activityFormData.description || ""}
+                    onChange={(e) => setActivityFormData({ ...activityFormData, description: e.target.value })}
+                    className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                  />
+                </div>
+            <div className="flex justify-end gap-3 pt-4 border-2-t border-2-border-2">
+              <button
+                type="button"
+                onClick={() => setActivityModalVisible(false)}
+                className="px-4 py-2 border-2 border-2-border-2 rounded-lg text-foreground hover:bg-accent transition-colors"
+              >
+                Cancel
+              </button>
+              <button type="submit" className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
+                Add Activity
+              </button>
+            </div>
+          </form>
+        </Modal>
+
+        <Modal
+          isOpen={modalVisible}
+          onClose={() => setModalVisible(false)}
+          title={editingContact ? "Edit Contact" : "Add New Contact"}
+          size="2xl"
+        >
+          <form onSubmit={handleSubmit}>
+
+                {showDuplicateWarning && duplicates.length > 0 && (
+                  <div className="mb-4 p-4 bg-yellow-50 border-2 border-2-yellow-200 rounded-lg">
+                    <h3 className="font-semibold text-yellow-900 mb-2">⚠️ Potential Duplicates Found</h3>
+                    <p className="text-sm text-yellow-800 mb-2">Similar contacts already exist:</p>
+                    <ul className="text-sm text-yellow-800 space-y-1 mb-3">
+                      {duplicates.map(dup => (
+                        <li key={dup.id}>• {dup.firstName} {dup.lastName} - {dup.email}</li>
+                      ))}
+                    </ul>
+                    <button
+                      type="button"
+                      onClick={() => setShowDuplicateWarning(false)}
+                      className="text-sm px-3 py-1 bg-yellow-600 text-white rounded hover:bg-yellow-700"
+                    >
+                      Continue Anyway
+                    </button>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-foreground">Type *</label>
+                    <select
+                      required
+                      value={(formData.type as string) || "contact"}
+                      onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                      className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                    >
+                      <option value="lead">Lead</option>
+                      <option value="contact">Contact</option>
+                      <option value="customer">Customer</option>
+                      <option value="partner">Partner</option>
+                      <option value="vendor">Vendor</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-foreground">Status *</label>
+                    <select
+                      required
+                      value={(formData.status as string) || "active"}
+                      onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                      className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                    >
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                      <option value="blocked">Blocked</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-foreground">Source</label>
+                    <select
+                      value={(formData.source as string) || "other"}
+                      onChange={(e) => setFormData({ ...formData, source: e.target.value })}
+                      className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                    >
+                      <option value="website">Website</option>
+                      <option value="referral">Referral</option>
+                      <option value="social_media">Social Media</option>
+                      <option value="email">Email</option>
+                      <option value="cold_call">Cold Call</option>
+                      <option value="event">Event</option>
+                      <option value="import">Import</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-foreground">Industry</label>
+                    <select
+                      value={(formData.industry as string) || ""}
+                      onChange={(e) => setFormData({ ...formData, industry: e.target.value })}
+                      className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                    >
+                      <option value="">Select Industry</option>
+                      {INDUSTRY_OPTIONS.map((industry) => (
+                        <option key={industry} value={industry}>
+                          {industry}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   {contactFields.map((field) => (
                     <div key={field.id} className={field.type === "textarea" ? "md:col-span-2" : ""}>
                       <label className="mb-2 block text-sm font-medium text-foreground">
@@ -444,26 +1009,80 @@ export default function ContactsPage() {
                       {renderFormField(field)}
                     </div>
                   ))}
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-foreground">LinkedIn</label>
+                    <input
+                      type="url"
+                      value={(formData.linkedin as string) || ""}
+                      onChange={(e) => setFormData({ ...formData, linkedin: e.target.value })}
+                      className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                      placeholder="https://linkedin.com/in/..."
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-foreground">WhatsApp</label>
+                    <input
+                      type="tel"
+                      value={(formData.whatsapp as string) || ""}
+                      onChange={(e) => setFormData({ ...formData, whatsapp: e.target.value })}
+                      className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                      placeholder="+1234567890"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-foreground">Website</label>
+                    <input
+                      type="url"
+                      value={(formData.website as string) || ""}
+                      onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+                      className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-foreground">Company Size</label>
+                    <select
+                      value={(formData.companySize as string) || ""}
+                      onChange={(e) => setFormData({ ...formData, companySize: e.target.value })}
+                      className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                    >
+                      <option value="">Select size</option>
+                      {COMPANY_SIZE_OPTIONS.map((size) => (
+                        <option key={size} value={size}>
+                          {size} employees
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {/* Custom Fields */}
+                  {customFields.map((customField) => (
+                    <div key={customField.key}>
+                      <label className="mb-2 block text-sm font-medium text-foreground">{customField.label}</label>
+                      <input
+                        type={customField.type}
+                        value={(formData[customField.key as keyof Contact] as string) || ""}
+                        onChange={(e) => setFormData({ ...formData, [customField.key]: e.target.value })}
+                        className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                      />
+                    </div>
+                  ))}
                 </div>
-                <div className="mt-6 flex justify-end gap-3 pt-4 border-t border-border">
-                  <button
-                    type="button"
-                    onClick={() => setModalVisible(false)}
-                    className="rounded-lg border border-border px-6 py-2 text-foreground hover:bg-accent font-medium"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="rounded-lg bg-primary px-6 py-2 text-primary-foreground hover:bg-primary/90 font-medium"
-                  >
-                    {editingContact ? "Update Contact" : "Add Contact"}
-                  </button>
-                </div>
-              </form>
+            <div className="mt-6 flex justify-end gap-3 pt-4 border-2-t border-2-border-2">
+              <button
+                type="button"
+                onClick={() => setModalVisible(false)}
+                className="rounded-lg border-2 border-2-border-2 px-6 py-2 text-foreground hover:bg-accent font-medium transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-lg bg-primary px-6 py-2 text-primary-foreground hover:bg-primary/90 font-medium transition-colors"
+              >
+                {editingContact ? "Update Contact" : "Add Contact"}
+              </button>
             </div>
-          </div>
-        )}
+          </form>
+        </Modal>
       </div>
     )
   }

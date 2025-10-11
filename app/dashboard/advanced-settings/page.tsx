@@ -2,6 +2,7 @@
 
 import type React from "react"
 
+
 import { useState, useEffect } from "react"
 import { sanitizeInput } from "@/lib/sanitize"
 import { getConfigService, type ConfigCategory, type ConfigEntry, configSchemas } from "@/lib/configuration-service"
@@ -9,6 +10,11 @@ import { showToast } from "@/lib/toast"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 import {
   Settings,
   Building2,
@@ -219,7 +225,7 @@ export default function AdvancedSettingsPage() {
                 onChange={(e) => handleValueChange(config.key, e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+              <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border-2 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
             </label>
           </div>
         )
@@ -367,7 +373,7 @@ export default function AdvancedSettingsPage() {
                       type="file"
                       accept=".json"
                       onChange={handleFileUpload}
-                      className="block w-full text-sm text-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                      className="block w-full text-sm text-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-2-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
                     />
                   </div>
                   <div>
@@ -451,7 +457,7 @@ export default function AdvancedSettingsPage() {
                 </div>
               ) : (
                 configs.map((config) => (
-                  <div key={config.key} className="pb-6 border-b border-border last:border-0">
+                  <div key={config.key} className="pb-6 border-b border-border last:border-2-0">
                     <div className="flex items-start justify-between mb-2">
                       <div>
                         <h3 className="text-sm font-mono text-foreground/70">{config.key}</h3>
@@ -471,7 +477,7 @@ export default function AdvancedSettingsPage() {
 
             {/* Action Buttons */}
             {configs.length > 0 && (
-              <div className="flex justify-end gap-3 mt-8 pt-6 border-t border-border">
+              <div className="flex justify-end gap-3 mt-8 pt-6 border-t border-border-2">
                 <Button variant="outline" onClick={handleReset}>
                   Reset Changes
                 </Button>

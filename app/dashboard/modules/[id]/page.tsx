@@ -5,8 +5,13 @@ import { useRouter, useParams } from "next/navigation"
 import { getCurrentUser, type User } from "@/lib/auth"
 
 import { getModuleConfigs, getModuleData, saveModuleData, type ModuleConfig } from "@/lib/csv-config"
-import { DynamicForm } from "@/components/csv-config/dynamic-form"
 import { DynamicTable } from "@/components/csv-config/dynamic-table"
+
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function ModuleDetailPage() {
   const router = useRouter()
@@ -93,19 +98,19 @@ export default function ModuleDetailPage() {
         </div>
         <button
           onClick={handleAdd}
-          className="px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"
+          className="px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 transition-all duration-200"
         >
           + Add Record
         </button>
       </div>
 
-      <div className="bg-card rounded-lg border border-border p-6">
+      <div className="bg-card rounded-lg border-2 border-2-border-2 p-6">
         <DynamicTable config={module} data={data} onEdit={handleEdit} onDelete={handleDelete} />
       </div>
 
       {modalVisible && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-card rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border">
+          <div className="bg-card rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto border-2 border-2-border-2">
             <h2 className="text-xl font-bold text-foreground mb-4">{editingRecord ? "Edit Record" : "Add Record"}</h2>
             <DynamicForm
               config={module}

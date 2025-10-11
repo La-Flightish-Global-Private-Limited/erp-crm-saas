@@ -4,8 +4,13 @@ import { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { getCurrentUser, type User } from "@/lib/auth"
 
+
 import { getQuoteById } from "@/lib/quotes"
-import {
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
   compareQuotes,
   formatCurrency,
   formatPercent,
@@ -129,7 +134,7 @@ export default function QuoteComparePage() {
 
         {/* Change Summary */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <div className="bg-card border border-border rounded-lg p-4">
+          <div className="bg-card border border-border-2 rounded-lg p-4">
             <div className="text-sm text-muted-foreground mb-1">Total Value Change</div>
             <div
               className={`text-2xl font-bold ${summary.totalValueChange >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}
@@ -139,28 +144,28 @@ export default function QuoteComparePage() {
             <div className="text-xs text-muted-foreground mt-1">{formatPercent(summary.totalValueChangePercent)}</div>
           </div>
 
-          <div className="bg-card border border-border rounded-lg p-4">
+          <div className="bg-card border border-border-2 rounded-lg p-4">
             <div className="text-sm text-muted-foreground mb-1">Items Added</div>
             <div className="text-2xl font-bold text-green-600 dark:text-green-400">+{summary.itemsAdded}</div>
           </div>
 
-          <div className="bg-card border border-border rounded-lg p-4">
+          <div className="bg-card border border-border-2 rounded-lg p-4">
             <div className="text-sm text-muted-foreground mb-1">Items Removed</div>
             <div className="text-2xl font-bold text-red-600 dark:text-red-400">-{summary.itemsRemoved}</div>
           </div>
 
-          <div className="bg-card border border-border rounded-lg p-4">
+          <div className="bg-card border border-border-2 rounded-lg p-4">
             <div className="text-sm text-muted-foreground mb-1">Items Modified</div>
             <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">{summary.itemsModified}</div>
           </div>
         </div>
 
         {/* Pricing Comparison */}
-        <div className="bg-card border border-border rounded-lg p-6 mb-6">
+        <div className="bg-card border border-border-2 rounded-lg p-6 mb-6">
           <h3 className="text-lg font-semibold text-foreground mb-4">Pricing Changes</h3>
           <div className="space-y-3">
             {Object.entries(pricingChanges).map(([key, value]) => (
-              <div key={key} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+              <div key={key} className="flex items-center justify-between py-2 border-b border-border last:border-2-0">
                 <span className="text-sm font-medium text-foreground capitalize">{key}</span>
                 <div className="flex items-center gap-4">
                   <span className="text-sm text-muted-foreground">{formatCurrency(value.old)}</span>
@@ -185,7 +190,7 @@ export default function QuoteComparePage() {
         </div>
 
         {/* Line Items Comparison */}
-        <div className="bg-card border border-border rounded-lg p-6 mb-6">
+        <div className="bg-card border border-border-2 rounded-lg p-6 mb-6">
           <h3 className="text-lg font-semibold text-foreground mb-4">Line Items Changes</h3>
           {lineItemChanges.length === 0 ? (
             <p className="text-sm text-muted-foreground">No line item changes</p>
@@ -251,7 +256,7 @@ export default function QuoteComparePage() {
 
         {/* Terms & Conditions Comparison */}
         {termsDiff.some((d) => d.type !== "unchanged") && (
-          <div className="bg-card border border-border rounded-lg p-6 mb-6">
+          <div className="bg-card border border-border-2 rounded-lg p-6 mb-6">
             <h3 className="text-lg font-semibold text-foreground mb-4">Terms & Conditions Changes</h3>
             {renderTextDiff(termsDiff)}
           </div>
@@ -259,7 +264,7 @@ export default function QuoteComparePage() {
 
         {/* Notes Comparison */}
         {notesDiff.some((d) => d.type !== "unchanged") && (
-          <div className="bg-card border border-border rounded-lg p-6">
+          <div className="bg-card border border-border-2 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-foreground mb-4">Notes Changes</h3>
             {renderTextDiff(notesDiff)}
           </div>

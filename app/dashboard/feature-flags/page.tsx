@@ -24,6 +24,13 @@ import { showToast } from "@/lib/toast"
 import { sanitizeInput } from "@/lib/sanitize"
 import { Flag, Save, RotateCcw, Info } from "lucide-react"
 
+import { Modal } from "@/components/ui/modal"
+import { AdvancedFilters, type FilterField, type FilterValues } from "@/components/ui/advanced-filters"
+import { DataViewControls, sortData, applyFilters, type SortConfig } from "@/components/ui/data-view"
+import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
+import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
+
+
 export default function FeatureFlagsPage() {
   const [flags, setFlags] = useState<Record<string, any>>({})
   const [loading, setLoading] = useState(true)
@@ -97,7 +104,7 @@ export default function FeatureFlagsPage() {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-2-primary mx-auto mb-4"></div>
           <p className="text-muted-foreground">Loading feature flags...</p>
         </div>
       </div>
@@ -129,7 +136,7 @@ export default function FeatureFlagsPage() {
       </div>
 
       {/* Info Banner */}
-      <Card className="border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-blue-800">
+      <Card className="border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-2-blue-800">
         <CardContent className="pt-6">
           <div className="flex gap-3">
             <Info className="h-5 w-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
@@ -160,7 +167,7 @@ export default function FeatureFlagsPage() {
             return (
               <div
                 key={schema.key}
-                className="flex items-start justify-between gap-4 pb-6 border-b last:border-0 last:pb-0"
+                className="flex items-start justify-between gap-4 pb-6 border-b last:border-2-0 last:pb-0"
               >
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
