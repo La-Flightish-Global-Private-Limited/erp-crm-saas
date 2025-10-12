@@ -4,22 +4,8 @@ import type React from "react"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getCurrentUser } from "@/lib/auth"
-import {
-
-  getProducts,
-  createProduct,
-  updateProduct,
-  deleteProduct,
-  getLowStockProducts,
-  getWarehouses,
-  createWarehouse,
-  getStockMovements,
-  createStockMovement,
-  initializeInventoryData,
-  type Product,
-  type Warehouse,
-  type StockMovement,
-} from "@/lib/inventory"
+import { inventoryApi } from "@/lib/api"
+import type { Product, Warehouse, StockMovement } from "@/lib/inventory"
 import { EnhancedDataTable, type Column } from "@/components/ui/enhanced-data-table"
 import type { FilterField } from "@/components/ui/advanced-filter"
 import type { QuickFilter } from "@/components/ui/quick-filters"
@@ -54,17 +40,25 @@ export default function InventoryPage() {
       return
     }
     setUser(currentUser)
-    // Skip heavy data initialization for faster loading
-    setProducts([])
-    setWarehouses([])
-    setMovements([])
+    loadData()
   }, [router])
 
-  const loadData = (tenantId: string) => {
-    setProducts(getProducts(tenantId))
-    setWarehouses(getWarehouses(tenantId))
-    setMovements(getStockMovements(tenantId))
+  const loadData = async () => {
+    try {
+      const [productsData, warehousesData, movementsData] = await Promise.all([
+        inventoryApi.getProducts(),
+        inventoryApi.getWarehouses(),
+        inventoryApi.getMovements()
+      ])
+      setProducts(productsData)
+      setWarehouses(warehousesData)
+      setMovements(movementsData)
+    } catch (error) {
+      console.error("Failed to load inventory data:", error)
+    }
   }
+
+
 
   const handleAddProduct = () => {
     setEditingProduct(null)
@@ -84,18 +78,26 @@ export default function InventoryPage() {
     setIsProductModalOpen(true)
   }
 
-  const handleDeleteProduct = (id: string) => {
+  const handleDeleteProduct = async (id: string) => {
     if (confirm("Are you sure you want to delete this product?")) {
-      deleteProduct(id)
-      loadData(user.tenantId)
+      try {
+        await inventoryApi.deleteProduct(id)
+        await loadData()
+      } catch (error) {
+        console.error("Failed to delete product:", error)
+      }
     }
   }
 
-  const handleBulkDelete = () => {
+  const handleBulkDelete = async () => {
     if (confirm(`Are you sure you want to delete ${selectedItems.length} product(s)?`)) {
-      selectedItems.forEach((id) => deleteProduct(id))
-      setSelectedItems([])
-      loadData(user.tenantId)
+      try {
+        await Promise.all(selectedItems.map(id => inventoryApi.deleteProduct(id)))
+        setSelectedItems([])
+        await loadData()
+      } catch (error) {
+        console.error("Failed to delete products:", error)
+      }
     }
   }
 
@@ -126,15 +128,19 @@ export default function InventoryPage() {
     a.click()
   }
 
-  const handleProductSubmit = (e: React.FormEvent) => {
+  const handleProductSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (editingProduct) {
-      updateProduct(editingProduct.id, formData)
-    } else {
-      createProduct({ ...formData, tenantId: user.tenantId })
+    try {
+      if (editingProduct) {
+        await inventoryApi.updateProduct(editingProduct.id, formData)
+      } else {
+        await inventoryApi.createProduct({ ...formData, tenantId: user.tenantId })
+      }
+      setIsProductModalOpen(false)
+      await loadData()
+    } catch (error) {
+      console.error("Failed to save product:", error)
     }
-    setIsProductModalOpen(false)
-    loadData(user.tenantId)
   }
 
   const handleStockMovement = (product: Product) => {
@@ -143,31 +149,39 @@ export default function InventoryPage() {
     setIsMovementModalOpen(true)
   }
 
-  const handleMovementSubmit = (e: React.FormEvent) => {
+  const handleMovementSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedProduct) return
 
-    createStockMovement({
-      tenantId: user.tenantId,
-      productId: selectedProduct.id,
-      productName: selectedProduct.name,
-      createdBy: user.name,
-      ...formData,
-    })
-    setIsMovementModalOpen(false)
-    loadData(user.tenantId)
+    try {
+      await inventoryApi.createMovement({
+        tenantId: user.tenantId,
+        productId: selectedProduct.id,
+        productName: selectedProduct.name,
+        createdBy: user.name,
+        ...formData,
+      })
+      setIsMovementModalOpen(false)
+      await loadData()
+    } catch (error) {
+      console.error("Failed to create movement:", error)
+    }
   }
 
-  const handleWarehouseSubmit = (e: React.FormEvent) => {
+  const handleWarehouseSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    createWarehouse({ ...formData, tenantId: user.tenantId, status: "active" })
-    setIsWarehouseModalOpen(false)
-    loadData(user.tenantId)
+    try {
+      await inventoryApi.createWarehouse({ ...formData, tenantId: user.tenantId, status: "active" })
+      setIsWarehouseModalOpen(false)
+      await loadData()
+    } catch (error) {
+      console.error("Failed to create warehouse:", error)
+    }
   }
 
   if (!user) return null
 
-  const lowStockProducts = getLowStockProducts(user.tenantId)
+  const lowStockProducts = products.filter(p => p.stockQuantity <= p.reorderLevel)
   const totalInventoryValue = products.reduce((sum, p) => sum + p.stockQuantity * p.unitPrice, 0)
 
   const productColumns: Column<Product>[] = [

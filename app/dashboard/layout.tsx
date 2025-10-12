@@ -123,12 +123,12 @@ export default function DashboardLayout({
               onClick={() => router.push("/dashboard")}
               className={`w-full text-left px-4 py-2.5 rounded-lg flex items-center gap-3 transition-colors ${
                 isActive("/dashboard")
-                  ? "bg-primary text-primary-foreground"
-                  : "text-foreground hover:bg-accent hover:text-accent-foreground"
+                  ? "bg-accent text-accent-foreground font-semibold border-2 border-primary"
+                  : "text-foreground hover:bg-accent hover:text-accent-foreground font-medium"
               }`}
             >
               <Home className="w-5 h-5 shrink-0" />
-              <span className="font-medium">Dashboard</span>
+              <span>Dashboard</span>
             </button>
 
             <div className="pt-4">

@@ -17,22 +17,31 @@ export interface Lead {
 
 export const leadsApi = {
   getAll: async () => {
-    return apiClient.get<Lead[]>('/leads')
+    const response = await apiClient.get<Lead[]>('/leads')
+    if (response.error) throw new Error(response.error)
+    return response.data || []
   },
 
   getById: async (id: number) => {
-    return apiClient.get<Lead>(`/leads/${id}`)
+    const response = await apiClient.get<Lead>(`/leads/${id}`)
+    if (response.error) throw new Error(response.error)
+    return response.data!
   },
 
   create: async (lead: Omit<Lead, 'id' | 'createdAt' | 'updatedAt'>) => {
-    return apiClient.post<Lead>('/leads', lead)
+    const response = await apiClient.post<Lead>('/leads', lead)
+    if (response.error) throw new Error(response.error)
+    return response.data!
   },
 
   update: async (id: number, lead: Partial<Lead>) => {
-    return apiClient.put<Lead>(`/leads/${id}`, lead)
+    const response = await apiClient.put<Lead>(`/leads/${id}`, lead)
+    if (response.error) throw new Error(response.error)
+    return response.data!
   },
 
   delete: async (id: number) => {
-    return apiClient.delete(`/leads/${id}`)
+    const response = await apiClient.delete(`/leads/${id}`)
+    if (response.error) throw new Error(response.error)
   },
 }

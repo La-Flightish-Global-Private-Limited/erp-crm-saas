@@ -56,10 +56,18 @@ export default function OrdersPage() {
     loadData(currentUser.tenantId)
   }, [router])
 
-  const loadData = (tenantId: string) => {
-    setOrders(getOrders(tenantId))
-    setContacts(getContacts(tenantId))
-    setProducts(getProducts(tenantId))
+  const loadData = async (tenantId: string) => {
+    try {
+      const ordersData = await getOrders(tenantId)
+      setOrders(ordersData)
+      setContacts(getContacts(tenantId))
+      setProducts(getProducts(tenantId))
+    } catch (error) {
+      console.error('Failed to load orders:', error)
+      if (error instanceof Error && (error.message.includes('Failed to fetch') || error.message.includes('Network error'))) {
+        showToast('Backend not available - using demo data', 'warning')
+      }
+    }
   }
 
   const handleAddOrder = () => {
@@ -100,19 +108,29 @@ export default function OrdersPage() {
     setIsViewModalOpen(true)
   }
 
-  const handleDeleteOrder = (id: string) => {
-    deleteOrder(id)
-    loadData(user.tenantId)
-    showToast("Order deleted successfully", "success")
+  const handleDeleteOrder = async (id: string) => {
+    try {
+      await deleteOrder(id)
+      loadData(user.tenantId)
+      showToast("Order deleted successfully", "success")
+    } catch (error) {
+      console.error('Failed to delete order:', error)
+      showToast("Failed to delete order", "error")
+    }
   }
 
-  const handleBulkDelete = () => {
+  const handleBulkDelete = async () => {
     if (selectedOrders.length === 0) return
     if (confirm(`Delete ${selectedOrders.length} selected orders?`)) {
-      selectedOrders.forEach((id) => deleteOrder(id))
-      setSelectedOrders([])
-      loadData(user.tenantId)
-      showToast(`${selectedOrders.length} orders deleted`, "success")
+      try {
+        await Promise.all(selectedOrders.map(id => deleteOrder(id)))
+        setSelectedOrders([])
+        loadData(user.tenantId)
+        showToast(`${selectedOrders.length} orders deleted`, "success")
+      } catch (error) {
+        console.error('Failed to delete orders:', error)
+        showToast("Failed to delete some orders", "error")
+      }
     }
   }
 
@@ -179,7 +197,7 @@ export default function OrdersPage() {
     setOrderItems(orderItems.filter((item) => item.id !== itemId))
   }
 
-  const handleOrderSubmit = (e: React.FormEvent) => {
+  const handleOrderSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (orderItems.length === 0) {
@@ -207,7 +225,7 @@ export default function OrdersPage() {
       shipping: formData.shipping || 0,
       discount: formData.discount || 0,
       total: totals.total,
-      currency: formData.currency || "USD", // Added currency to order data
+      currency: formData.currency || "USD",
       notes: formData.notes,
       shippingAddress: formData.shippingAddress,
       billingAddress: formData.billingAddress,
@@ -216,21 +234,31 @@ export default function OrdersPage() {
       createdBy: user.name,
     }
 
-    if (editingOrder) {
-      updateOrder(editingOrder.id, orderData)
-      showToast("Order updated successfully", "success")
-    } else {
-      createOrder(orderData)
-      showToast("Order created successfully", "success")
+    try {
+      if (editingOrder) {
+        await updateOrder(editingOrder.id, orderData)
+        showToast("Order updated successfully", "success")
+      } else {
+        await createOrder(orderData)
+        showToast("Order created successfully", "success")
+      }
+      setIsOrderModalOpen(false)
+      loadData(user.tenantId)
+    } catch (error) {
+      console.error('Failed to save order:', error)
+      showToast("Failed to save order", "error")
     }
-
-    setIsOrderModalOpen(false)
-    loadData(user.tenantId)
   }
 
-  if (!user) return null
+  const [stats, setStats] = useState<any>({ total: 0, processing: 0, delivered: 0, revenueByCurrency: {} })
 
-  const stats = getOrderStats(user.tenantId)
+  useEffect(() => {
+    if (user) {
+      getOrderStats(user.tenantId).then(setStats)
+    }
+  }, [user, orders])
+
+  if (!user) return null
   const currencyConfig = getCurrencyConfig(user.tenantId)
   const currencies = currencyConfig.currencies.filter(c => c.active)
   
@@ -289,7 +317,7 @@ export default function OrdersPage() {
       key: "total",
       label: "Total",
       sortable: true,
-      render: (order: Order) => formatCurrency(order.total, order.currency || "USD"),
+      render: (order: Order) => formatCurrency(order.total || order.totalAmount || 0, order.currency || "USD"),
     },
     {
       key: "status",
@@ -337,6 +365,18 @@ export default function OrdersPage() {
 
   return (
     <div><div className="space-y-6">
+        {process.env.NEXT_PUBLIC_DEMO_MODE === 'true' && (
+          <div className="bg-orange-100 dark:bg-orange-900 border border-orange-200 dark:border-orange-800 rounded-lg p-4">
+            <div className="flex items-center">
+              <div className="text-orange-800 dark:text-orange-200">
+                <strong>Demo Mode:</strong> Backend not connected. Using sample data. 
+                <a href="#" onClick={() => window.open('start-backend.bat')} className="underline ml-2">
+                  Start Backend Server
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
         <h1 className="text-2xl font-semibold text-foreground">Order Management</h1>
 
         {/* Stats */}
@@ -356,12 +396,12 @@ export default function OrdersPage() {
           <div className="bg-card p-6 rounded-lg border border-border-2">
             <div className="text-sm font-medium text-foreground/70">Total Revenue</div>
             <div className="space-y-1 mt-2">
-              {Object.entries(stats.revenueByCurrency).map(([currency, amount]) => (
+              {Object.entries(stats.revenueByCurrency || {}).map(([currency, amount]) => (
                 <div key={currency} className="text-xl font-bold text-foreground">
-                  {formatCurrency(amount as number, currency)}
+                  {formatCurrency((amount as number) || 0, currency)}
                 </div>
               ))}
-              {Object.keys(stats.revenueByCurrency).length === 0 && (
+              {Object.keys(stats.revenueByCurrency || {}).length === 0 && (
                 <div className="text-3xl font-bold text-foreground">$0.00</div>
               )}
             </div>

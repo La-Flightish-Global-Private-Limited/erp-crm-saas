@@ -52,36 +52,51 @@ export default function QuotesPage() {
     loadQuotes(user.tenantId)
   }, [router])
 
-  const loadQuotes = (tenantId: string) => {
+  const loadQuotes = async (tenantId: string) => {
     setLoading(true)
-    let data = getQuotes(tenantId)
+    try {
+      let data = await getQuotes(tenantId)
 
-    // Generate mock data if empty
-    if (data.length === 0) {
-      generateMockQuotes(tenantId, 15)
-      data = getQuotes(tenantId)
+      // Generate mock data if empty
+      if (data.length === 0) {
+        await generateMockQuotes(tenantId, 15)
+        data = await getQuotes(tenantId)
+      }
+
+      setQuotes(data)
+    } catch (error) {
+      console.error('Failed to load quotes:', error)
+    } finally {
+      setLoading(false)
     }
-
-    setQuotes(data)
-    setLoading(false)
   }
 
-  const handleDelete = (quoteId: string) => {
+  const handleDelete = async (quoteId: string) => {
     if (confirm("Are you sure you want to delete this quote?")) {
-      deleteQuote(quoteId)
-      loadQuotes(currentUser!.tenantId)
+      try {
+        await deleteQuote(quoteId)
+        loadQuotes(currentUser!.tenantId)
+      } catch (error) {
+        console.error('Failed to delete quote:', error)
+        alert('Failed to delete quote. Please try again.')
+      }
     }
   }
 
-  const handleBulkDelete = () => {
+  const handleBulkDelete = async () => {
     if (confirm(`Are you sure you want to delete ${selectedItems.length} quote(s)?`)) {
-      selectedItems.forEach((id) => deleteQuote(id))
-      setSelectedItems([])
-      loadQuotes(currentUser!.tenantId)
+      try {
+        await Promise.all(selectedItems.map(id => deleteQuote(id)))
+        setSelectedItems([])
+        loadQuotes(currentUser!.tenantId)
+      } catch (error) {
+        console.error('Failed to delete quotes:', error)
+        alert('Failed to delete some quotes. Please try again.')
+      }
     }
   }
 
-  const handleConvertToOrder = (quote: Quote) => {
+  const handleConvertToOrder = async (quote: Quote) => {
     if (quote.status !== "accepted" && quote.status !== "sent" && quote.status !== "viewed") {
       alert("Only sent, viewed, or accepted quotes can be converted to orders")
       return
@@ -93,7 +108,7 @@ export default function QuotesPage() {
       )
     ) {
       try {
-        const { orderNumber, orderId } = convertQuoteToOrder(quote, currentUser!.id)
+        const { orderNumber, orderId } = await convertQuoteToOrder(quote, currentUser!.id)
         alert(
           `Quote successfully converted!\n\nOrder Number: ${orderNumber}\n\nYou can view the order in the Orders section.`,
         )
@@ -104,7 +119,7 @@ export default function QuotesPage() {
           router.push(`/dashboard/orders`)
         }
       } catch (error) {
-        console.error("[v0] Error converting quote to order:", error)
+        console.error("Error converting quote to order:", error)
         alert("Failed to convert quote to order. Please try again.")
       }
     }

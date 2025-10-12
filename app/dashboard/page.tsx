@@ -144,7 +144,7 @@ export default function DashboardPage() {
     try {
       // Load real data from all modules
       const contacts = getContacts(user.tenantId)
-      const orders = getOrders(user.tenantId)
+      const orders = await getOrders(user.tenantId)
       const invoices = getInvoices(user.tenantId)
       const products = getProducts(user.tenantId)
       const lowStockProducts = getLowStockProducts(user.tenantId)
@@ -190,8 +190,8 @@ export default function DashboardPage() {
       
       // Generate real activity feed
       const recentActivities: ActivityItem[] = [
-        ...orders.slice(-5).map(order => ({
-          id: `order-${order.id}`,
+        ...orders.slice(-5).map((order, idx) => ({
+          id: `order-${order.id}-${idx}`,
           type: 'order' as const,
           title: 'New Order Received',
           description: `Order #${order.orderNumber} - $${order.total.toLocaleString()}`,
@@ -199,8 +199,8 @@ export default function DashboardPage() {
           icon: '🛒',
           color: 'bg-green-500/10 text-green-600'
         })),
-        ...contacts.slice(-3).map(contact => ({
-          id: `contact-${contact.id}`,
+        ...contacts.slice(-3).map((contact, idx) => ({
+          id: `contact-${contact.id}-${idx}`,
           type: 'customer' as const,
           title: 'New Customer Added',
           description: `${contact.name} - ${contact.company}`,
@@ -208,8 +208,8 @@ export default function DashboardPage() {
           icon: '👤',
           color: 'bg-blue-500/10 text-blue-600'
         })),
-        ...tickets.slice(-2).map(ticket => ({
-          id: `ticket-${ticket.id}`,
+        ...tickets.slice(-2).map((ticket, idx) => ({
+          id: `ticket-${ticket.id}-${idx}`,
           type: 'support' as const,
           title: 'Support Ticket Created',
           description: `${ticket.ticketNumber} - ${ticket.subject}`,
@@ -331,8 +331,8 @@ export default function DashboardPage() {
       {/* Professional Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-            <BarChart3 className="w-8 h-8" />
+          <h1 className="text-3xl font-bold text-foreground dark:text-foreground flex items-center gap-3">
+            <BarChart3 className="w-8 h-8 text-foreground" />
             Executive Dashboard
           </h1>
           <p className="text-muted-foreground mt-1">

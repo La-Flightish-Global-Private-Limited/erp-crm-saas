@@ -56,30 +56,25 @@ export interface Quote {
   convertedToOrderId?: string
 }
 
-// TODO: Replace with actual database calls
-const STORAGE_KEY = "quotes"
+import { quotesApi } from "./api"
 
-function getQuotesFromStorage(): Quote[] {
-  if (typeof window === "undefined") return []
-  const data = localStorage.getItem(STORAGE_KEY)
-  return data ? JSON.parse(data) : []
+export async function getQuotes(tenantId: string): Promise<Quote[]> {
+  const quotes = await quotesApi.getAll()
+  return quotes as any
 }
 
-function saveQuotesToStorage(quotes: Quote[]): void {
-  if (typeof window === "undefined") return
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(quotes))
+export async function getQuoteById(quoteId: string): Promise<Quote | null> {
+  try {
+    const quote = await quotesApi.getById(Number(quoteId))
+    return quote as any
+  } catch {
+    return null
+  }
 }
 
-export function getQuotes(tenantId: string): Quote[] {
-  return getQuotesFromStorage().filter((q) => q.tenantId === tenantId)
-}
-
-export function getQuoteById(quoteId: string): Quote | null {
-  return getQuotesFromStorage().find((q) => q.id === quoteId) || null
-}
-
-export function getQuotesByCustomer(customerId: string): Quote[] {
-  return getQuotesFromStorage().filter((q) => q.customerId === customerId)
+export async function getQuotesByCustomer(customerId: string): Promise<Quote[]> {
+  const quotes = await quotesApi.getAll()
+  return (quotes as any).filter((q: Quote) => q.customerId === customerId)
 }
 
 export function calculateLineItem(item: Omit<QuoteLineItem, "subtotal" | "total">): QuoteLineItem {
@@ -117,26 +112,20 @@ export function calculateQuoteTotals(
   return { subtotal, discountAmount, taxAmount, total }
 }
 
-export function saveQuote(quote: Quote): void {
-  const quotes = getQuotesFromStorage()
-  const index = quotes.findIndex((q) => q.id === quote.id)
-
-  if (index >= 0) {
-    quotes[index] = quote
+export async function saveQuote(quote: Quote): Promise<void> {
+  if (quote.id && quote.id.startsWith('quote_')) {
+    await quotesApi.update(Number(quote.id.split('_')[1]), quote as any)
   } else {
-    quotes.push(quote)
+    await quotesApi.create(quote as any)
   }
-
-  saveQuotesToStorage(quotes)
 }
 
-export function deleteQuote(quoteId: string): void {
-  const quotes = getQuotesFromStorage().filter((q) => q.id !== quoteId)
-  saveQuotesToStorage(quotes)
+export async function deleteQuote(quoteId: string): Promise<void> {
+  await quotesApi.delete(Number(quoteId))
 }
 
-export function generateQuoteNumber(tenantId: string): string {
-  const quotes = getQuotes(tenantId)
+export async function generateQuoteNumber(tenantId: string): Promise<string> {
+  const quotes = await getQuotes(tenantId)
   const year = new Date().getFullYear()
   const count = quotes.filter((q) => q.quoteNumber.startsWith(`QT-${year}`)).length + 1
   return `QT-${year}-${String(count).padStart(4, "0")}`
@@ -243,7 +232,7 @@ export async function convertQuoteToOrder(
 }
 
 // Mock data for development
-export function generateMockQuotes(tenantId: string, count = 10): void {
+export async function generateMockQuotes(tenantId: string, count = 10): Promise<void> {
   const statuses: Quote["status"][] = ["draft", "sent", "viewed", "accepted", "declined", "expired"]
   const customers = [
     { id: "cust_1", name: "Acme Corp", email: "contact@acme.com", address: "123 Business St, NY 10001" },
@@ -324,5 +313,7 @@ export function generateMockQuotes(tenantId: string, count = 10): void {
     })
   }
 
-  quotes.forEach(saveQuote)
+  for (const quote of quotes) {
+    await saveQuote(quote)
+  }
 }

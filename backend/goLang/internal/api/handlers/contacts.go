@@ -37,7 +37,7 @@ func CreateContact(db *gorm.DB) gin.HandlerFunc {
 		input.TenantID = tenantID
 
 		if err := db.Create(&input).Error; err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create contact"})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create contact", "details": err.Error()})
 			return
 		}
 

@@ -3,22 +3,14 @@
 import type React from "react"
 
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  getSubscriptionPlans,
-  getSubscriptions,
-  createSubscriptionPlan,
-  updateSubscriptionPlan,
-  cancelSubscription,
-  getSubscriptionMetrics,
-  type SubscriptionPlan,
-  type Subscription,
-} from "@/lib/subscriptions"
+import { subscriptionsApi } from "@/lib/api"
+import type { SubscriptionPlan, Subscription } from "@/lib/subscriptions"
 import { showToast } from "@/lib/toast"
 import { DataTable } from "@/components/ui/data-table"
 
@@ -30,16 +22,40 @@ import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function SubscriptionsPage() {
   const [activeTab, setActiveTab] = useState<"subscriptions" | "plans">("subscriptions")
-  const [plans, setPlans] = useState<SubscriptionPlan[]>(getSubscriptionPlans())
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>(getSubscriptions())
+  const [plans, setPlans] = useState<SubscriptionPlan[]>([])
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
   const [showPlanModal, setShowPlanModal] = useState(false)
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false)
   const [editingPlan, setEditingPlan] = useState<SubscriptionPlan | null>(null)
   const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null)
+  const [metrics, setMetrics] = useState({ total: 0, active: 0, trialing: 0, pastDue: 0, mrr: 0 })
 
-  const metrics = getSubscriptionMetrics()
+  useEffect(() => {
+    loadData()
+  }, [])
 
-  const handleCreatePlan = (e: React.FormEvent<HTMLFormElement>) => {
+  const loadData = async () => {
+    try {
+      const [plansData, subsData] = await Promise.all([
+        subscriptionsApi.getPlans(),
+        subscriptionsApi.getAll()
+      ])
+      setPlans(plansData)
+      setSubscriptions(subsData)
+      const metricsData = {
+        total: subsData.length,
+        active: subsData.filter(s => s.status === 'active').length,
+        trialing: subsData.filter(s => s.status === 'trialing').length,
+        pastDue: subsData.filter(s => s.status === 'past_due').length,
+        mrr: subsData.filter(s => s.status === 'active').reduce((sum, s) => sum + s.amount, 0)
+      }
+      setMetrics(metricsData)
+    } catch (error) {
+      showToast("Failed to load subscriptions", "error")
+    }
+  }
+
+  const handleCreatePlan = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
 
@@ -55,27 +71,29 @@ export default function SubscriptionsPage() {
       setupFee: Number(formData.get("setupFee")),
     }
 
-    if (editingPlan) {
-      const updated = updateSubscriptionPlan(editingPlan.id, planData)
-      if (updated) {
-        setPlans(getSubscriptionPlans())
+    try {
+      if (editingPlan) {
+        await subscriptionsApi.updatePlan(editingPlan.id, planData)
         showToast("Plan updated successfully", "success")
+      } else {
+        await subscriptionsApi.createPlan(planData)
+        showToast("Plan created successfully", "success")
       }
-    } else {
-      createSubscriptionPlan(planData)
-      setPlans(getSubscriptionPlans())
-      showToast("Plan created successfully", "success")
+      await loadData()
+      setShowPlanModal(false)
+      setEditingPlan(null)
+    } catch (error) {
+      showToast("Failed to save plan", "error")
     }
-
-    setShowPlanModal(false)
-    setEditingPlan(null)
   }
 
-  const handleCancelSubscription = (id: string, immediate: boolean) => {
-    const result = cancelSubscription(id, immediate)
-    if (result) {
-      setSubscriptions(getSubscriptions())
+  const handleCancelSubscription = async (id: string, immediate: boolean) => {
+    try {
+      await subscriptionsApi.cancel(id, immediate)
+      await loadData()
       showToast(immediate ? "Subscription canceled immediately" : "Subscription will cancel at period end", "success")
+    } catch (error) {
+      showToast("Failed to cancel subscription", "error")
     }
   }
 

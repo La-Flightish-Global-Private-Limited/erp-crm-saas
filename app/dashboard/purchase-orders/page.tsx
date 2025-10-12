@@ -23,7 +23,7 @@ import type React from "react"
  * - Manages receipt recording
  */
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,18 +31,9 @@ import { Label } from "@/components/ui/label"
 import { Select } from "@/components/ui/select"
 import { DataTable } from "@/components/ui/data-table"
 import { showToast } from "@/lib/toast"
-import {
-  getPurchaseOrders,
-  createPurchaseOrder,
-  approvePurchaseOrder,
-  sendPurchaseOrder,
-  cancelPurchaseOrder,
-  getPOStatistics,
-  calculatePOTotals,
-  type PurchaseOrder,
-  type POLineItem,
-} from "@/lib/purchase-orders"
-import { getVendors } from "@/lib/vendors"
+import { purchaseOrdersApi, vendorsApi } from "@/lib/api"
+import type { PurchaseOrder, POLineItem } from "@/lib/purchase-orders"
+import type { Vendor } from "@/lib/vendors"
 import { Plus, Search, Filter, FileText, CheckCircle, XCircle, Package } from "lucide-react"
 
 import { Modal } from "@/components/ui/modal"
@@ -53,8 +44,8 @@ import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function PurchaseOrdersPage() {
   const tenantId = "tenant-1" // Would come from auth context
-  const [pos, setPOs] = useState(getPurchaseOrders(tenantId))
-  const [vendors] = useState(getVendors())
+  const [pos, setPOs] = useState<PurchaseOrder[]>([])
+  const [vendors, setVendors] = useState<Vendor[]>([])
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showDetailsModal, setShowDetailsModal] = useState(false)
   const [selectedPO, setSelectedPO] = useState<PurchaseOrder | null>(null)
@@ -72,11 +63,37 @@ export default function PurchaseOrdersPage() {
     })
   }, [pos, searchTerm, statusFilter])
 
+  useEffect(() => {
+    loadData()
+  }, [])
+
+  const loadData = async () => {
+    try {
+      const [posData, vendorsData] = await Promise.all([
+        purchaseOrdersApi.getAll(),
+        vendorsApi.getAll()
+      ])
+      setPOs(posData)
+      setVendors(vendorsData)
+    } catch (error) {
+      showToast("Failed to load data", "error")
+    }
+  }
+
   // Get statistics
-  const stats = useMemo(() => getPOStatistics(tenantId), [tenantId])
+  const stats = useMemo(() => {
+    return {
+      totalPOs: pos.length,
+      totalValue: pos.reduce((sum, po) => sum + po.total, 0),
+      pendingApproval: pos.filter(po => po.status === 'submitted').length,
+      activePOs: pos.filter(po => ['approved', 'sent', 'partially-received'].includes(po.status)).length,
+      pendingValue: pos.filter(po => ['approved', 'sent'].includes(po.status)).reduce((sum, po) => sum + po.total, 0),
+      completedPOs: pos.filter(po => ['received', 'closed'].includes(po.status)).length
+    }
+  }, [pos])
 
   // Handle create PO
-  const handleCreatePO = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleCreatePO = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
 
@@ -92,66 +109,81 @@ export default function PurchaseOrdersPage() {
       },
     ]
 
-    const totals = calculatePOTotals(lineItems, Number(formData.get("shippingCost")))
+    const qty = Number(formData.get("quantity"))
+    const unitPrice = Number(formData.get("unitPrice"))
+    const taxRate = Number(formData.get("taxRate"))
+    const shippingCost = Number(formData.get("shippingCost"))
+    const subtotal = qty * unitPrice
+    const taxAmount = subtotal * (taxRate / 100)
+    const total = subtotal + taxAmount + shippingCost
 
     const vendor = vendors.find((v) => v.id === formData.get("vendorId"))
     if (!vendor) return
 
-    const newPO = createPurchaseOrder({
-      tenantId,
-      vendorId: vendor.id,
-      vendorName: vendor.name,
-      orderDate: formData.get("orderDate") as string,
-      expectedDeliveryDate: formData.get("expectedDeliveryDate") as string,
-      status: "draft",
-      lineItems,
-      subtotal: totals.subtotal,
-      taxAmount: totals.taxAmount,
-      shippingCost: Number(formData.get("shippingCost")),
-      total: totals.total,
-      currency: "USD",
-      shippingAddress: {
-        street: formData.get("street") as string,
-        city: formData.get("city") as string,
-        state: formData.get("state") as string,
-        zip: formData.get("zip") as string,
-        country: formData.get("country") as string,
-      },
-      requestedBy: "current-user",
-      notes: formData.get("notes") as string,
-      createdBy: "current-user",
-      updatedBy: "current-user",
-    })
-
-    setPOs(getPurchaseOrders(tenantId))
-    setShowCreateModal(false)
-    showToast("Purchase order created successfully", "success")
+    try {
+      await purchaseOrdersApi.create({
+        tenantId,
+        vendorId: vendor.id,
+        vendorName: vendor.name,
+        orderDate: formData.get("orderDate") as string,
+        expectedDeliveryDate: formData.get("expectedDeliveryDate") as string,
+        status: "draft",
+        lineItems,
+        subtotal,
+        taxAmount,
+        shippingCost,
+        total,
+        currency: "USD",
+        shippingAddress: {
+          street: formData.get("street") as string,
+          city: formData.get("city") as string,
+          state: formData.get("state") as string,
+          zip: formData.get("zip") as string,
+          country: formData.get("country") as string,
+        },
+        requestedBy: "current-user",
+        notes: formData.get("notes") as string,
+        createdBy: "current-user",
+        updatedBy: "current-user",
+      })
+      await loadData()
+      setShowCreateModal(false)
+      showToast("Purchase order created successfully", "success")
+    } catch (error) {
+      showToast("Failed to create purchase order", "error")
+    }
   }
 
   // Handle approve PO
-  const handleApprovePO = (id: string) => {
-    const approved = approvePurchaseOrder(id, "current-user")
-    if (approved) {
-      setPOs(getPurchaseOrders(tenantId))
+  const handleApprovePO = async (id: string) => {
+    try {
+      await purchaseOrdersApi.approve(id, "current-user")
+      await loadData()
       showToast("Purchase order approved", "success")
+    } catch (error) {
+      showToast("Failed to approve purchase order", "error")
     }
   }
 
   // Handle send PO
-  const handleSendPO = (id: string) => {
-    const sent = sendPurchaseOrder(id)
-    if (sent) {
-      setPOs(getPurchaseOrders(tenantId))
+  const handleSendPO = async (id: string) => {
+    try {
+      await purchaseOrdersApi.send(id)
+      await loadData()
       showToast("Purchase order sent to vendor", "success")
+    } catch (error) {
+      showToast("Failed to send purchase order", "error")
     }
   }
 
   // Handle cancel PO
-  const handleCancelPO = (id: string) => {
-    const cancelled = cancelPurchaseOrder(id)
-    if (cancelled) {
-      setPOs(getPurchaseOrders(tenantId))
+  const handleCancelPO = async (id: string) => {
+    try {
+      await purchaseOrdersApi.cancel(id)
+      await loadData()
       showToast("Purchase order cancelled", "success")
+    } catch (error) {
+      showToast("Failed to cancel purchase order", "error")
     }
   }
 

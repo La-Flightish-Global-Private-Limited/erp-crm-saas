@@ -7,7 +7,8 @@ import { getCurrentUser, getCurrentTenant, type User } from "@/lib/auth"
 import { Permission, userHasPermission } from "@/lib/rbac"
 
 
-import { getLeads, saveLead, deleteLead, type Lead } from "@/lib/crm"
+import { leadsApi } from "@/lib/api"
+import { type Lead } from "@/lib/crm"
 import { DataTable, type Column } from "@/components/ui/data-table"
 import { ViewToggle } from "@/components/ui/view-toggle"
 import type { Filter } from "@/components/ui/filter-panel"
@@ -60,11 +61,16 @@ export default function LeadsPage() {
     loadLeads(user.tenantId)
   }, [router])
 
-  const loadLeads = (tenantId: string) => {
+  const loadLeads = async (tenantId: string) => {
     setLoading(true)
-    const data = getLeads(tenantId)
-    setLeads(data)
-    setLoading(false)
+    try {
+      const data = await leadsApi.getAll()
+      setLeads(data)
+    } catch (error) {
+      console.error('Failed to load leads:', error)
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleAdd = () => {
@@ -79,18 +85,28 @@ export default function LeadsPage() {
     setModalVisible(true)
   }
 
-  const handleDelete = (leadId: string) => {
+  const handleDelete = async (leadId: string) => {
     if (confirm("Are you sure you want to delete this lead?")) {
-      deleteLead(leadId)
-      loadLeads(currentUser!.tenantId)
+      try {
+        await leadsApi.delete(Number(leadId))
+        loadLeads(currentUser!.tenantId)
+      } catch (error) {
+        console.error('Failed to delete lead:', error)
+        alert('Failed to delete lead. Please try again.')
+      }
     }
   }
 
-  const handleBulkDelete = () => {
+  const handleBulkDelete = async () => {
     if (confirm(`Are you sure you want to delete ${selectedItems.length} lead(s)?`)) {
-      selectedItems.forEach((id) => deleteLead(id))
-      setSelectedItems([])
-      loadLeads(currentUser!.tenantId)
+      try {
+        await Promise.all(selectedItems.map((id) => leadsApi.delete(Number(id))))
+        setSelectedItems([])
+        loadLeads(currentUser!.tenantId)
+      } catch (error) {
+        console.error('Failed to delete leads:', error)
+        alert('Failed to delete some leads. Please try again.')
+      }
     }
   }
 
@@ -121,34 +137,36 @@ export default function LeadsPage() {
     a.click()
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const tenant = getCurrentTenant()
     if (!tenant || !currentUser) return
 
-    const lead: Lead = editingLead
-      ? { ...editingLead, ...formData, updatedAt: new Date().toISOString() }
-      : {
-          id: `lead_${Date.now()}`,
-          tenantId: tenant.id,
-          firstName: formData.firstName || "",
-          lastName: formData.lastName || "",
-          email: formData.email || "",
-          phone: formData.phone || "",
-          company: formData.company || "",
-          status: (formData.status as Lead["status"]) || "new",
-          source: (formData.source as Lead["source"]) || "website",
-          value: formData.value || 0,
-          notes: formData.notes || "",
-          tags: formData.tags || [],
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          createdBy: currentUser.id,
-        }
+    try {
+      const leadData = {
+        firstName: formData.firstName || "",
+        lastName: formData.lastName || "",
+        email: formData.email || "",
+        phone: formData.phone || "",
+        company: formData.company || "",
+        status: (formData.status as Lead["status"]) || "new",
+        source: (formData.source as Lead["source"]) || "website",
+        value: formData.value || 0,
+        notes: formData.notes || "",
+      }
 
-    saveLead(lead)
-    setModalVisible(false)
-    loadLeads(currentUser.tenantId)
+      if (editingLead) {
+        await leadsApi.update(Number(editingLead.id), leadData)
+      } else {
+        await leadsApi.create(leadData)
+      }
+
+      setModalVisible(false)
+      loadLeads(currentUser.tenantId)
+    } catch (error) {
+      console.error('Failed to save lead:', error)
+      alert('Failed to save lead. Please try again.')
+    }
   }
 
   const canManage = userHasPermission(currentUser, Permission.MANAGE_LEADS)

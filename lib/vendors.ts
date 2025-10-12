@@ -218,43 +218,69 @@ const vendorActivities: VendorActivity[] = [
   },
 ]
 
+import { vendorsApi } from './api'
+
 // CRUD operations
-export function getVendors(): Vendor[] {
-  return vendors
-}
-
-export function getVendor(id: string): Vendor | undefined {
-  return vendors.find((v) => v.id === id)
-}
-
-export function createVendor(vendor: Omit<Vendor, "id" | "createdAt" | "updatedAt">): Vendor {
-  const newVendor: Vendor = {
-    ...vendor,
-    id: String(vendors.length + 1),
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+export async function getVendors(): Promise<Vendor[]> {
+  try {
+    const data = await vendorsApi.getAll()
+    return data as any
+  } catch {
+    return vendors
   }
-  vendors.push(newVendor)
-  return newVendor
 }
 
-export function updateVendor(id: string, updates: Partial<Vendor>): Vendor | undefined {
-  const index = vendors.findIndex((v) => v.id === id)
-  if (index === -1) return undefined
-
-  vendors[index] = {
-    ...vendors[index],
-    ...updates,
-    updatedAt: new Date().toISOString(),
+export async function getVendor(id: string): Promise<Vendor | undefined> {
+  try {
+    const data = await vendorsApi.getById(Number(id))
+    return data as any
+  } catch {
+    return vendors.find((v) => v.id === id)
   }
-  return vendors[index]
 }
 
-export function deleteVendor(id: string): boolean {
-  const index = vendors.findIndex((v) => v.id === id)
-  if (index === -1) return false
-  vendors.splice(index, 1)
-  return true
+export async function createVendor(vendor: Omit<Vendor, "id" | "createdAt" | "updatedAt">): Promise<Vendor> {
+  try {
+    const data = await vendorsApi.create(vendor as any)
+    return data as any
+  } catch {
+    const newVendor: Vendor = {
+      ...vendor,
+      id: String(vendors.length + 1),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }
+    vendors.push(newVendor)
+    return newVendor
+  }
+}
+
+export async function updateVendor(id: string, updates: Partial<Vendor>): Promise<Vendor | undefined> {
+  try {
+    const data = await vendorsApi.update(Number(id), updates as any)
+    return data as any
+  } catch {
+    const index = vendors.findIndex((v) => v.id === id)
+    if (index === -1) return undefined
+    vendors[index] = {
+      ...vendors[index],
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    }
+    return vendors[index]
+  }
+}
+
+export async function deleteVendor(id: string): Promise<boolean> {
+  try {
+    await vendorsApi.delete(Number(id))
+    return true
+  } catch {
+    const index = vendors.findIndex((v) => v.id === id)
+    if (index === -1) return false
+    vendors.splice(index, 1)
+    return true
+  }
 }
 
 // Document operations

@@ -98,6 +98,10 @@ export function convertCurrency(amount: number, from: string, to: string, config
 }
 
 export function formatCurrency(amount: number, currencyCode: string, config: CurrencyConfig): string {
+  if (amount === undefined || amount === null || isNaN(amount)) {
+    amount = 0
+  }
+  
   const currency = config.currencies.find((c) => c.code === currencyCode)
   if (!currency) return `${amount.toFixed(2)} ${currencyCode}`
 

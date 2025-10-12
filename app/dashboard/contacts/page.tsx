@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation"
 import { getCurrentUser, getCurrentTenant, type User } from "@/lib/auth"
 import { Permission, userHasPermission } from "@/lib/rbac"
 
-import { getContacts, saveContact, deleteContact, getContactActivities, saveContactActivity, findDuplicateContacts, INDUSTRY_OPTIONS, COMPANY_SIZE_OPTIONS, contactTypeColors, contactStatusColors, type Contact, type ContactActivity } from "@/lib/crm"
+import { contactsApi, activitiesApi, type Contact as ApiContact, type ContactActivity as ApiContactActivity } from "@/lib/api"
+import { INDUSTRY_OPTIONS, COMPANY_SIZE_OPTIONS, contactTypeColors, contactStatusColors, type Contact, type ContactActivity } from "@/lib/crm"
 import { dataSync } from "@/lib/realtime-fixes"
 import { DataMapper } from "@/lib/data-mapping"
 import { DataTable, type Column } from "@/components/ui/data-table"
@@ -69,6 +70,7 @@ export default function ContactsPage() {
   // Activity modal state
   const [activityModalVisible, setActivityModalVisible] = useState(false)
   const [activityFormData, setActivityFormData] = useState<Partial<ContactActivity>>({})
+  const [activityContactId, setActivityContactId] = useState<string | null>(null)
   
   // Duplicate detection state
   const [duplicates, setDuplicates] = useState<Contact[]>([])
@@ -98,7 +100,7 @@ export default function ContactsPage() {
       setContactFields(contactModule.fields.filter((f) => f.visible))
     }
     
-    // Load custom fields defined by user
+    // Load custom fields defined by user (keep in localStorage for now)
     const savedCustomFields = localStorage.getItem('contact_custom_fields')
     if (savedCustomFields) {
       setCustomFields(JSON.parse(savedCustomFields))
@@ -106,15 +108,19 @@ export default function ContactsPage() {
   }, [router])
 
   /**
-   * Load contacts for the current tenant
-   * Fetches from localStorage (in production, this would be an API call)
+   * Load contacts for the current tenant from API
    */
-  const loadContacts = (tenantId: string) => {
+  const loadContacts = async (tenantId: string) => {
     setLoading(true)
-    const data = getContacts(tenantId)
-    setContacts(data)
-    setFilteredContacts(data)
-    setLoading(false)
+    try {
+      const data = await contactsApi.getAll()
+      setContacts(data)
+      setFilteredContacts(data)
+    } catch (error) {
+      console.error('Failed to load contacts:', error)
+    } finally {
+      setLoading(false)
+    }
   }
 
   /**
@@ -162,86 +168,119 @@ export default function ContactsPage() {
 
   /**
    * Open detailed contact view with activity timeline
-   * Loads all activities for the contact
+   * Loads all activities for the contact from API
    */
-  const handleView = (contact: Contact) => {
+  const handleView = async (contact: Contact) => {
+    setActivities([]) // Clear previous activities first
     setViewingContact(contact)
-    const contactActivities = getContactActivities(contact.id)
-    setActivities(contactActivities)
+    try {
+      const contactActivities = await activitiesApi.getContactActivities(contact.id)
+      setActivities(contactActivities)
+    } catch (error) {
+      console.error('Failed to load activities:', error)
+      setActivities([])
+    }
   }
 
   /**
    * Open modal to add activity to current contact
    */
   const handleAddActivity = () => {
+    if (!viewingContact) return
+    setActivityContactId(viewingContact.id)
     setActivityFormData({})
     setActivityModalVisible(true)
   }
 
   /**
-   * Submit new activity for contact
+   * Submit new activity for contact via API
    * Updates last contacted timestamp and syncs in real-time
    */
-  const handleSubmitActivity = (e: React.FormEvent) => {
+  const handleSubmitActivity = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!viewingContact || !currentUser) return
-
-    // Create activity record
-    const activity: ContactActivity = {
-      id: `activity_${Date.now()}`,
-      contactId: viewingContact.id,
-      tenantId: currentUser.tenantId,
-      type: activityFormData.type || "note",
-      title: activityFormData.title || "",
-      description: activityFormData.description || "",
-      direction: activityFormData.direction,
-      duration: activityFormData.duration,
-      metadata: activityFormData.metadata,
-      createdAt: new Date().toISOString(),
-      createdBy: currentUser.id,
+    
+    console.log('Activity Contact ID:', activityContactId)
+    console.log('Current User:', currentUser)
+    console.log('Activity Form Data:', activityFormData)
+    
+    if (!activityContactId || !currentUser) {
+      console.error('Missing contact ID or currentUser')
+      alert('Error: Missing contact information')
+      return
     }
 
-    // Save activity
-    saveContactActivity(activity)
-    setActivities([activity, ...activities])
-    setActivityModalVisible(false)
-    
-    // Update contact's last contacted timestamp
-    const updatedContact = { ...viewingContact, lastContactedAt: new Date().toISOString() }
-    saveContact(updatedContact)
-    
-    // Real-time sync: Broadcast contact update
-    dataSync.syncUpdate('contacts', updatedContact.id, updatedContact)
-    
-    setViewingContact(updatedContact)
+    try {
+      console.log('Creating activity for contact:', activityContactId)
+      // Create activity via API
+      const activity = await activitiesApi.createContactActivity(activityContactId, {
+        type: activityFormData.type || "note",
+        title: activityFormData.title || "",
+        description: activityFormData.description || "",
+        direction: activityFormData.direction,
+        duration: activityFormData.duration,
+        metadata: activityFormData.metadata,
+        createdBy: currentUser.id,
+      })
+
+      console.log('Activity created successfully:', activity)
+      setActivities([activity, ...activities])
+      setActivityModalVisible(false)
+      setActivityFormData({})
+      setActivityContactId(null)
+      alert('Activity added successfully!')
+      
+      // Real-time sync: Broadcast activity creation
+      dataSync.syncCreate('activities', activity)
+      
+      // Reload contact to get updated lastContactedAt if still viewing
+      if (viewingContact) {
+        const updatedContact = await contactsApi.getById(activityContactId)
+        setViewingContact(updatedContact as any)
+      }
+    } catch (error: any) {
+      console.error('Failed to create activity:', error)
+      alert(`Failed to create activity: ${error.message || 'Unknown error'}`)
+    }
   }
 
   /**
-   * Delete contact with confirmation
+   * Delete contact with confirmation via API
    * Triggers real-time sync to notify other users
    */
-  const handleDelete = (contactId: string) => {
+  const handleDelete = async (contactId: string) => {
     if (confirm("Are you sure you want to delete this contact?")) {
-      deleteContact(contactId)
-      // Real-time sync: Broadcast delete event to other connected clients
-      dataSync.syncDelete('contacts', contactId)
-      loadContacts(currentUser!.tenantId)
+      try {
+        await contactsApi.delete(contactId)
+        // Real-time sync: Broadcast delete event to other connected clients
+        dataSync.syncDelete('contacts', contactId)
+        loadContacts(currentUser!.tenantId)
+      } catch (error) {
+        console.error('Failed to delete contact:', error)
+        alert('Failed to delete contact. Please try again.')
+      }
     }
   }
 
   /**
-   * Bulk delete selected contacts
+   * Bulk delete selected contacts via API
    * Confirms before deletion and syncs each delete
    */
-  const handleBulkDelete = () => {
+  const handleBulkDelete = async () => {
     if (confirm(`Are you sure you want to delete ${selectedContacts.length} contacts?`)) {
-      selectedContacts.forEach((id) => {
-        deleteContact(id)
-        // Real-time sync for each deleted contact
-        dataSync.syncDelete('contacts', id)
-      })
-      setSelectedContacts([])
-      loadContacts(currentUser!.tenantId)
+      try {
+        await Promise.all(
+          selectedContacts.map(async (id) => {
+            await contactsApi.delete(id)
+            // Real-time sync for each deleted contact
+            dataSync.syncDelete('contacts', id)
+          })
+        )
+        setSelectedContacts([])
+        loadContacts(currentUser!.tenantId)
+      } catch (error) {
+        console.error('Failed to delete contacts:', error)
+        alert('Failed to delete some contacts. Please try again.')
+      }
     }
   }
 
@@ -271,82 +310,59 @@ export default function ContactsPage() {
     URL.revokeObjectURL(url)
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const tenant = getCurrentTenant()
     if (!tenant || !currentUser) return
 
-    // Check for duplicates only for new contacts
-    if (!editingContact) {
-      const potentialDuplicates = findDuplicateContacts(formData, tenant.id)
-      if (potentialDuplicates.length > 0 && !showDuplicateWarning) {
-        setDuplicates(potentialDuplicates)
-        setShowDuplicateWarning(true)
-        return
-      }
-    }
-
-    // Build custom fields object from form data
-    const customFieldsData: Record<string, any> = {}
-    customFields.forEach(field => {
-      if (formData[field.key as keyof Contact] !== undefined) {
-        customFieldsData[field.key] = formData[field.key as keyof Contact]
-      }
-    })
-
-    const contact: Contact = editingContact
-      ? { 
-          ...editingContact, 
-          ...formData, 
-          customFields: { ...editingContact.customFields, ...customFieldsData },
-          updatedAt: new Date().toISOString() 
+    try {
+      // Build custom fields object from form data
+      const customFieldsData: Record<string, any> = {}
+      customFields.forEach(field => {
+        if (formData[field.key as keyof Contact] !== undefined) {
+          customFieldsData[field.key] = formData[field.key as keyof Contact]
         }
-      : {
-          id: `contact_${Date.now()}`,
-          tenantId: tenant.id,
-          firstName: formData.firstName || "",
-          lastName: formData.lastName || "",
-          email: formData.email || "",
-          phone: formData.phone || "",
-          company: formData.company || "",
-          position: formData.position || "",
-          address: formData.address || "",
-          city: formData.city || "",
-          country: formData.country || "",
-          notes: formData.notes || "",
-          tags: formData.tags || [],
-          type: (formData.type as any) || "contact",
-          status: (formData.status as any) || "active",
-          source: (formData.source as any) || "other",
-          assignedTo: formData.assignedTo,
-          website: formData.website,
-          linkedin: formData.linkedin,
-          twitter: formData.twitter,
-          facebook: formData.facebook,
-          instagram: formData.instagram,
-          whatsapp: formData.whatsapp,
-          industry: formData.industry,
-          companySize: formData.companySize,
-          revenue: formData.revenue,
-          customFields: customFieldsData,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          createdBy: currentUser.id,
-        }
+      })
 
-    saveContact(contact)
-    
-    // Real-time sync with proper event type
-    if (editingContact) {
-      dataSync.syncUpdate('contacts', contact.id, contact)
-    } else {
-      dataSync.syncCreate('contacts', contact)
+      const contactData = {
+        firstName: formData.firstName || "",
+        lastName: formData.lastName || "",
+        email: formData.email || "",
+        phone: formData.phone,
+        company: formData.company,
+        position: formData.position,
+        address: formData.address,
+        city: formData.city,
+        country: formData.country,
+        notes: formData.notes,
+        type: formData.type,
+        status: formData.status,
+        source: formData.source,
+        industry: formData.industry,
+        website: formData.website,
+        linkedin: formData.linkedin,
+        whatsapp: formData.whatsapp,
+        companySize: formData.companySize,
+      }
+
+      let savedContact
+      if (editingContact) {
+        savedContact = await contactsApi.update(editingContact.id, contactData)
+        dataSync.syncUpdate('contacts', savedContact.id.toString(), savedContact)
+      } else {
+        savedContact = await contactsApi.create(contactData)
+        dataSync.syncCreate('contacts', savedContact)
+      }
+      
+      setModalVisible(false)
+      setShowDuplicateWarning(false)
+      setDuplicates([])
+      loadContacts(currentUser.tenantId)
+    } catch (error: any) {
+      console.error('Failed to save contact:', error)
+      const errorMessage = error?.message || 'Failed to save contact. Please try again.'
+      alert(`Error: ${errorMessage}`)
     }
-    
-    setModalVisible(false)
-    setShowDuplicateWarning(false)
-    setDuplicates([])
-    loadContacts(currentUser.tenantId)
   }
 
   // Render form field based on field configuration
@@ -861,25 +877,59 @@ export default function ContactsPage() {
           title="Add Activity"
           size="md"
         >
-          <form onSubmit={handleSubmitActivity} className="space-y-4">
+          <form onSubmit={(e) => {
+            console.log('Form onSubmit triggered')
+            handleSubmitActivity(e)
+          }} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-2">Type *</label>
                   <select
                     required
                     value={activityFormData.type || ""}
                     onChange={(e) => setActivityFormData({ ...activityFormData, type: e.target.value as any })}
-                    className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                    className="w-full rounded-lg border border-input px-3 py-2 bg-background text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     <option value="">Select type</option>
-                    <option value="email">Email</option>
-                    <option value="call">Call</option>
-                    <option value="meeting">Meeting</option>
-                    <option value="note">Note</option>
-                    <option value="task">Task</option>
-                    <option value="whatsapp">WhatsApp</option>
-                    <option value="social">Social Media</option>
+                    <option value="email">📧 Email</option>
+                    <option value="call">📞 Call</option>
+                    <option value="meeting">🤝 Meeting</option>
+                    <option value="note">📝 Note</option>
+                    <option value="task">✅ Task</option>
+                    <option value="whatsapp">💬 WhatsApp</option>
+                    <option value="social">📱 Social Media</option>
+                    <option value="status_change">🔄 Status Change</option>
                   </select>
                 </div>
+                
+                {(activityFormData.type === 'email' || activityFormData.type === 'call' || activityFormData.type === 'whatsapp') && (
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-2">Direction</label>
+                    <select
+                      value={activityFormData.direction || ""}
+                      onChange={(e) => setActivityFormData({ ...activityFormData, direction: e.target.value as any })}
+                      className="w-full rounded-lg border border-input px-3 py-2 bg-background text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring"
+                    >
+                      <option value="">Select direction</option>
+                      <option value="inbound">⬇️ Inbound (Received)</option>
+                      <option value="outbound">⬆️ Outbound (Sent)</option>
+                    </select>
+                  </div>
+                )}
+                
+                {(activityFormData.type === 'call' || activityFormData.type === 'meeting') && (
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-2">Duration (minutes)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={activityFormData.duration || ""}
+                      onChange={(e) => setActivityFormData({ ...activityFormData, duration: parseInt(e.target.value) })}
+                      className="w-full rounded-lg border border-input px-3 py-2 bg-background text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring"
+                      placeholder="e.g., 30"
+                    />
+                  </div>
+                )}
+                
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-2">Title *</label>
                   <input
@@ -887,27 +937,32 @@ export default function ContactsPage() {
                     required
                     value={activityFormData.title || ""}
                     onChange={(e) => setActivityFormData({ ...activityFormData, title: e.target.value })}
-                    className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                    className="w-full rounded-lg border border-input px-3 py-2 bg-background text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring"
+                    placeholder="e.g., Follow-up call about proposal"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-2">Description</label>
                   <textarea
-                    rows={3}
+                    rows={4}
                     value={activityFormData.description || ""}
                     onChange={(e) => setActivityFormData({ ...activityFormData, description: e.target.value })}
-                    className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                    className="w-full rounded-lg border border-input px-3 py-2 bg-background text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring"
+                    placeholder="Add details about this activity..."
                   />
                 </div>
-            <div className="flex justify-end gap-3 pt-4 border-2-t border-2-border-2">
+            <div className="flex justify-end gap-3 pt-4 border-t border-border">
               <button
                 type="button"
                 onClick={() => setActivityModalVisible(false)}
-                className="px-4 py-2 border-2 border-2-border-2 rounded-lg text-foreground hover:bg-accent transition-colors"
+                className="px-4 py-2 border border-border rounded-lg text-foreground hover:bg-accent transition-colors"
               >
                 Cancel
               </button>
-              <button type="submit" className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
+              <button 
+                type="submit"
+                className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+              >
                 Add Activity
               </button>
             </div>
@@ -1012,7 +1067,7 @@ export default function ContactsPage() {
                   <div>
                     <label className="mb-2 block text-sm font-medium text-foreground">LinkedIn</label>
                     <input
-                      type="url"
+                      type="text"
                       value={(formData.linkedin as string) || ""}
                       onChange={(e) => setFormData({ ...formData, linkedin: e.target.value })}
                       className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
@@ -1032,10 +1087,11 @@ export default function ContactsPage() {
                   <div>
                     <label className="mb-2 block text-sm font-medium text-foreground">Website</label>
                     <input
-                      type="url"
+                      type="text"
                       value={(formData.website as string) || ""}
                       onChange={(e) => setFormData({ ...formData, website: e.target.value })}
                       className="w-full rounded-lg border-2 border-2-input px-3 py-2 bg-background text-foreground"
+                      placeholder="https://example.com"
                     />
                   </div>
                   <div>

@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 
 
 import { Button } from "@/components/ui/button"
@@ -12,18 +12,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DataTable } from "@/components/ui/data-table"
 import { Collapsible } from "@/components/ui/collapsible"
 import { showToast } from "@/lib/toast"
-import {
-  getVendors,
-  createVendor,
-  updateVendor,
-  deleteVendor,
-  getVendorDocuments,
-  getVendorContracts,
-  getVendorActivities,
-  getExpiringDocuments,
-  getExpiringContracts,
-  type Vendor,
-} from "@/lib/vendors"
+import { vendorsApi } from "@/lib/api"
+import type { Vendor } from "@/lib/vendors"
 import { AlertCircle, Plus, Search, Filter } from "lucide-react"
 
 import { Modal } from "@/components/ui/modal"
@@ -33,7 +23,23 @@ import { DynamicForm, type DynamicField } from "@/components/ui/dynamic-form"
 import { FileUpload, type UploadedFile } from "@/components/ui/file-upload"
 
 export default function VendorsPage() {
-  const [vendors, setVendors] = useState(getVendors())
+  const [vendors, setVendors] = useState<Vendor[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    loadVendors()
+  }, [])
+
+  const loadVendors = async () => {
+    try {
+      const data = await vendorsApi.getAll()
+      setVendors(data)
+    } catch (error) {
+      showToast("Failed to load vendors", "error")
+    } finally {
+      setLoading(false)
+    }
+  }
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null)
   const [showAddModal, setShowAddModal] = useState(false)
   const [showDetailsModal, setShowDetailsModal] = useState(false)
@@ -48,60 +54,66 @@ export default function VendorsPage() {
     return matchesSearch && matchesStatus
   })
 
-  const handleAddVendor = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleAddVendor = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
 
-    const newVendor = createVendor({
-      name: formData.get("name") as string,
-      legalName: formData.get("legalName") as string,
-      dba: (formData.get("dba") as string) || undefined,
-      status: "prospective",
-      website: (formData.get("website") as string) || undefined,
-      primaryContact: {
-        id: "1",
-        name: formData.get("contactName") as string,
-        role: formData.get("contactRole") as string,
-        email: formData.get("contactEmail") as string,
-        phone: formData.get("contactPhone") as string,
-        isPrimary: true,
-      },
-      additionalContacts: [],
-      physicalAddress: {
-        street: formData.get("street") as string,
-        city: formData.get("city") as string,
-        state: formData.get("state") as string,
-        zip: formData.get("zip") as string,
-        country: formData.get("country") as string,
-      },
-      billingAddress: {
-        street: formData.get("street") as string,
-        city: formData.get("city") as string,
-        state: formData.get("state") as string,
-        zip: formData.get("zip") as string,
-        country: formData.get("country") as string,
-      },
-      taxId: formData.get("taxId") as string,
-      businessRegistrationNumber: (formData.get("businessReg") as string) || undefined,
-      paymentTerms: formData.get("paymentTerms") as string,
-      paymentMethod: formData.get("paymentMethod") as any,
-      currency: formData.get("currency") as string,
-      category: formData.get("category") as string,
-      tags: [],
-      certifications: [],
-      createdBy: "current-user",
-      updatedBy: "current-user",
-    })
-
-    setVendors(getVendors())
-    setShowAddModal(false)
-    showToast("Vendor added successfully", "success")
+    try {
+      await vendorsApi.create({
+        name: formData.get("name") as string,
+        legalName: formData.get("legalName") as string,
+        dba: (formData.get("dba") as string) || undefined,
+        status: "prospective",
+        website: (formData.get("website") as string) || undefined,
+        primaryContact: {
+          id: "1",
+          name: formData.get("contactName") as string,
+          role: formData.get("contactRole") as string,
+          email: formData.get("contactEmail") as string,
+          phone: formData.get("contactPhone") as string,
+          isPrimary: true,
+        },
+        additionalContacts: [],
+        physicalAddress: {
+          street: formData.get("street") as string,
+          city: formData.get("city") as string,
+          state: formData.get("state") as string,
+          zip: formData.get("zip") as string,
+          country: formData.get("country") as string,
+        },
+        billingAddress: {
+          street: formData.get("street") as string,
+          city: formData.get("city") as string,
+          state: formData.get("state") as string,
+          zip: formData.get("zip") as string,
+          country: formData.get("country") as string,
+        },
+        taxId: formData.get("taxId") as string,
+        businessRegistrationNumber: (formData.get("businessReg") as string) || undefined,
+        paymentTerms: formData.get("paymentTerms") as string,
+        paymentMethod: formData.get("paymentMethod") as any,
+        currency: formData.get("currency") as string,
+        category: formData.get("category") as string,
+        tags: [],
+        certifications: [],
+        createdBy: "current-user",
+        updatedBy: "current-user",
+      })
+      await loadVendors()
+      setShowAddModal(false)
+      showToast("Vendor added successfully", "success")
+    } catch (error) {
+      showToast("Failed to add vendor", "error")
+    }
   }
 
-  const handleDeleteVendor = (id: string) => {
-    if (deleteVendor(id)) {
-      setVendors(getVendors())
+  const handleDeleteVendor = async (id: string) => {
+    try {
+      await vendorsApi.delete(id)
+      await loadVendors()
       showToast("Vendor deleted successfully", "success")
+    } catch (error) {
+      showToast("Failed to delete vendor", "error")
     }
   }
 
@@ -110,10 +122,14 @@ export default function VendorsPage() {
     setShowDetailsModal(true)
   }
 
-  const handleUpdateStatus = (id: string, status: Vendor["status"]) => {
-    updateVendor(id, { status, updatedBy: "current-user" })
-    setVendors(getVendors())
-    showToast("Vendor status updated", "success")
+  const handleUpdateStatus = async (id: string, status: Vendor["status"]) => {
+    try {
+      await vendorsApi.update(id, { status, updatedBy: "current-user" })
+      await loadVendors()
+      showToast("Vendor status updated", "success")
+    } catch (error) {
+      showToast("Failed to update vendor status", "error")
+    }
   }
 
   const columns = [
@@ -189,8 +205,8 @@ export default function VendorsPage() {
     ),
   }))
 
-  const expiringDocs = getExpiringDocuments(30)
-  const expiringContracts = getExpiringContracts(30)
+  const expiringDocs: any[] = []
+  const expiringContracts: any[] = []
 
   return (
     <div><div className="space-y-6">

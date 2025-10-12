@@ -11,6 +11,15 @@ import (
 
 func AuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		// Development mode bypass
+		if os.Getenv("DEV_MODE") == "true" {
+			c.Set("userId", "dev-user")
+			c.Set("tenantId", "dev-tenant")
+			c.Set("role", "admin")
+			c.Next()
+			return
+		}
+
 		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Authorization header required"})

@@ -26,18 +26,20 @@ export interface AuthResponse {
 export const authApi = {
   login: async (credentials: LoginRequest) => {
     const response = await apiClient.post<AuthResponse>('/auth/login', credentials)
+    if (response.error) throw new Error(response.error)
     if (response.data?.token) {
       apiClient.setToken(response.data.token)
     }
-    return response
+    return response.data!
   },
 
   register: async (data: RegisterRequest) => {
     const response = await apiClient.post<AuthResponse>('/auth/register', data)
+    if (response.error) throw new Error(response.error)
     if (response.data?.token) {
       apiClient.setToken(response.data.token)
     }
-    return response
+    return response.data!
   },
 
   logout: () => {

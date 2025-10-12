@@ -1,4 +1,5 @@
 import type { Currency } from "./currency"
+import { ordersApi } from "./api"
 
 export interface OrderItem {
   id: string
@@ -44,55 +45,49 @@ export interface Order {
   trackingNumber?: string
 }
 
-const STORAGE_KEY = "erp_orders"
-
-export function getOrders(tenantId: string): Order[] {
-  const orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")
-  return orders.filter((o: Order) => o.tenantId === tenantId)
-}
-
-export function getOrder(id: string): Order | null {
-  const orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")
-  return orders.find((o: Order) => o.id === id) || null
-}
-
-export function createOrder(order: Omit<Order, "id" | "orderNumber" | "createdAt" | "updatedAt">): Order {
-  const orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")
-  const year = new Date().getFullYear()
-  const count = orders.filter((o: Order) => o.orderNumber.startsWith(`SO-${year}`)).length + 1
-  const orderNumber = `SO-${year}-${String(count).padStart(4, "0")}`
-
-  const newOrder: Order = {
+export async function getOrders(tenantId: string): Promise<Order[]> {
+  const orders = await ordersApi.getAll()
+  // Ensure all orders have required fields with defaults
+  return (orders as any[]).map((order: any) => ({
     ...order,
-    id: `order_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-    orderNumber,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  }
-  orders.push(newOrder)
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(orders))
-  return newOrder
+    total: order.total || order.totalAmount || 0,
+    currency: order.currency || 'USD',
+    items: order.items || [],
+    status: order.status || 'draft',
+    paymentStatus: order.paymentStatus || 'unpaid'
+  }))
 }
 
-export function updateOrder(id: string, updates: Partial<Order>): Order | null {
-  const orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")
-  const index = orders.findIndex((o: Order) => o.id === id)
-  if (index === -1) return null
-
-  orders[index] = {
-    ...orders[index],
-    ...updates,
-    updatedAt: new Date().toISOString(),
+export async function getOrder(id: string): Promise<Order | null> {
+  try {
+    const order = await ordersApi.getById(Number(id))
+    return order as any
+  } catch {
+    return null
   }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(orders))
-  return orders[index]
 }
 
-export function deleteOrder(id: string): boolean {
-  const orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")
-  const filtered = orders.filter((o: Order) => o.id !== id)
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered))
-  return filtered.length < orders.length
+export async function createOrder(order: Omit<Order, "id" | "orderNumber" | "createdAt" | "updatedAt">): Promise<Order> {
+  const newOrder = await ordersApi.create(order as any)
+  return newOrder as any
+}
+
+export async function updateOrder(id: string, updates: Partial<Order>): Promise<Order | null> {
+  try {
+    const updated = await ordersApi.update(Number(id), updates as any)
+    return updated as any
+  } catch {
+    return null
+  }
+}
+
+export async function deleteOrder(id: string): Promise<boolean> {
+  try {
+    await ordersApi.delete(Number(id))
+    return true
+  } catch {
+    return false
+  }
 }
 
 export function calculateOrderTotals(items: OrderItem[], tax: number, shipping: number, discount: number) {
@@ -106,17 +101,18 @@ export function calculateOrderTotals(items: OrderItem[], tax: number, shipping: 
   }
 }
 
-export function getOrdersByStatus(tenantId: string, status: Order["status"]): Order[] {
-  return getOrders(tenantId).filter((o) => o.status === status)
+export async function getOrdersByStatus(tenantId: string, status: Order["status"]): Promise<Order[]> {
+  const orders = await getOrders(tenantId)
+  return orders.filter((o) => o.status === status)
 }
 
-export function getOrdersByQuote(quoteId: string): Order[] {
-  const orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")
-  return orders.filter((o: Order) => o.sourceQuoteId === quoteId)
+export async function getOrdersByQuote(quoteId: string): Promise<Order[]> {
+  const orders = await ordersApi.getAll()
+  return (orders as any).filter((o: Order) => o.sourceQuoteId === quoteId)
 }
 
-export function getOrderStats(tenantId: string) {
-  const orders = getOrders(tenantId)
+export async function getOrderStats(tenantId: string) {
+  const orders = await getOrders(tenantId)
 
   // Group revenue by currency
   const revenueByCurrency: Record<string, number> = {}
@@ -139,19 +135,19 @@ export function getOrderStats(tenantId: string) {
   }
 }
 
-export function confirmOrder(orderId: string): Order | null {
+export async function confirmOrder(orderId: string): Promise<Order | null> {
   return updateOrder(orderId, {
     status: "confirmed",
   })
 }
 
-export function startProcessing(orderId: string): Order | null {
+export async function startProcessing(orderId: string): Promise<Order | null> {
   return updateOrder(orderId, {
     status: "processing",
   })
 }
 
-export function shipOrder(orderId: string, trackingNumber?: string): Order | null {
+export async function shipOrder(orderId: string, trackingNumber?: string): Promise<Order | null> {
   return updateOrder(orderId, {
     status: "shipped",
     shippedAt: new Date().toISOString(),
@@ -159,15 +155,14 @@ export function shipOrder(orderId: string, trackingNumber?: string): Order | nul
   })
 }
 
-export function deliverOrder(orderId: string): Order | null {
+export async function deliverOrder(orderId: string): Promise<Order | null> {
   return updateOrder(orderId, {
     status: "delivered",
     deliveredAt: new Date().toISOString(),
   })
 }
 
-export function cancelOrder(orderId: string): Order | null {
-  // TODO: Restore inventory when order is cancelled
+export async function cancelOrder(orderId: string): Promise<Order | null> {
   return updateOrder(orderId, {
     status: "cancelled",
   })
@@ -209,8 +204,8 @@ export async function generateInvoiceForOrder(
 }
 
 // Initialize with sample data
-export function initializeOrderData(tenantId: string) {
-  const orders = getOrders(tenantId)
+export async function initializeOrderData(tenantId: string) {
+  const orders = await getOrders(tenantId)
   if (orders.length === 0) {
     const sampleOrders = [
       {
@@ -271,6 +266,8 @@ export function initializeOrderData(tenantId: string) {
       },
     ]
 
-    sampleOrders.forEach((order) => createOrder(order))
+    for (const order of sampleOrders) {
+      await createOrder(order)
+    }
   }
 }
